@@ -15,7 +15,8 @@ Chaque environnement expose aussi `auth.` (Keycloak), `matrix.` (Synapse) et
 
 ## Publier
 
-Les branches de fonctionnalité partent de `main` et y reviennent par PR.
+Les branches du hackathon partent directement du `main` du fork et y reviennent
+par PR : pas de branche intermédiaire, pas de base `upstream/main`.
 
 ```bash
 git push origin main                      # staging, dans les 2 minutes
