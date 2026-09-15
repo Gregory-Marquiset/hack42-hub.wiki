@@ -214,6 +214,54 @@ On colle un lien, il remonte dans le fil et disparaît. Rien ne dit qu'un salon,
 
 ---
 
+## 9. Rien n'est chiffré
+
+Aujourd'hui tout circule en clair : messages privés, groupes, salons. Le serveur lit tout, et n'importe qui qui y accède aussi. Tchap, lui, chiffre de bout en bout par défaut.
+
+**Ce qui existe.** Le Hub initialise déjà le chiffrement de `matrix-js-sdk` (`initRustCrypto` dans `features/matrix/initMatrix.ts`), garde un magasin de clés par utilisateur en IndexedDB, effacé à la déconnexion, et sait déchiffrer un événement entrant (`decryptEventIfNeeded`). L'issue Hub #29 « Session verification (message decryption) » est ouverte, rien n'est fait. Le Synapse du Hub a `encryption_enabled_by_default_for_room_type: off`. Nos bots savent déjà répondre dans un salon chiffré (dépôt `hack42-bots`).
+
+**Ce qu'on construit.** Les conversations privées et les groupes chiffrés dès leur création. Une clé de récupération donnée à l'utilisateur à sa première connexion, avec sauvegarde des clés sur le serveur. La vérification d'une nouvelle session (émojis ou clé de récupération), pour relire l'historique sur un nouveau navigateur. Un affichage franc des messages qu'on ne peut pas déchiffrer.
+
+**Le piège.** Deux.
+- **MAS.** Avec l'authentification déléguée, publier ou réinitialiser la signature croisée ne se valide pas par mot de passe : Synapse renvoie vers la page de compte de MAS (action `org.matrix.cross_signing_reset`). `matrix-js-sdk` ne gère pas ce détour, Element le fait : le Hub devra ouvrir la page de MAS, attendre la confirmation, puis réessayer.
+- **Tout ce qui lit côté serveur cesse de voir le contenu** : recherche serveur, Application Service et webhooks (3bis), bots et agents (10). Chacun doit avoir son propre appareil et ses clés, ou tout se passe dans le client. Un message envoyé avant que le destinataire ait des clés reste illisible pour toujours.
+
+**La marche à suivre.**
+1. Chiffrer à la création : dans `createChatForUsers` (`MatrixDriver.ts`), ajouter à `createRoom` un `initial_state` `m.room.encryption` avec `{"algorithm": "m.megolm.v1.aes-sha2"}`. Filet côté serveur : `encryption_enabled_by_default_for_room_type: invite` dans `docker/matrix/synapse/homeserver.yaml`.
+2. Première connexion : `mx.getCrypto().bootstrapCrossSigning({ authUploadDeviceSigningKeys })` puis `bootstrapSecretStorage({ createSecretStorageKey, setupNewKeyBackup: true })`. Montrer la clé de récupération une seule fois, avec les composants du UI kit.
+3. Dans `authUploadDeviceSigningKeys` : si Synapse répond 401 avec l'étape `org.matrix.cross_signing_reset`, ouvrir l'adresse de MAS qu'il indique, attendre, relancer la requête.
+4. Nouveau navigateur : si `getCrypto().isCrossSigningReady()` est faux, proposer la vérification depuis un autre appareil (`requestOwnUserVerification`, émojis) ou la saisie de la clé de récupération, puis `restoreKeyBackup`.
+5. Messages illisibles : `isDecryptionFailure()` est déjà repéré dans `matrixIncomingEvents.ts`. Afficher « message chiffré, clés indisponibles » et un bouton de vérification, plutôt qu'un vide.
+6. Vérifier les autres chantiers : la recherche locale (7) indexe le texte déjà déchiffré, les bots utilisent `cles.py`, l'Application Service (3bis) demande `msc2409_to_device_messages_enabled` et `msc3202_transaction_extensions`.
+
+---
+
+## 10. Des agents IA pour chaque utilisateur
+
+Aujourd'hui les seuls bots sont les nôtres, montés à la main. Un agent public ne peut pas se créer un assistant qui répond pour lui, résume un salon ou prépare une réunion.
+
+**Ce qui existe.**
+- **Mon compte** (`suitenumerique/accounts`), la brique de compte de La Suite : un fournisseur d'identité OIDC placé devant ProConnect. Le Hub doit s'y connecter (issue #29, « Login via MonCompte »). Son front est minimal (accueil, connexion, déconnexion) : pas encore de page « mon compte ». Installé chez nous : https://compte.hack42-suite.duckdns.org.
+- **Conversations** (`suitenumerique/conversations`), le chatbot IA de La Suite : Pydantic AI, API compatible OpenAI.
+- **Nos 100 bots** savent déjà écrire, répondre en salon, en fil et en message privé chiffré, avec `mistral:7b` sur notre Ollama (dépôt `hack42-bots`).
+
+**Ce qu'on construit.** Dans Mon compte, une page « Mes agents ». Créer un agent passe par un **profil de paramétrage** : nom, avatar, rôle et consigne, ton, langue, modèle, documents Docs de référence, salons où il peut intervenir, qui peut lui parler, et s'il répond seul ou seulement quand on le mentionne. L'agent apparaît dans le Hub comme un compte Matrix, clairement marqué IA : on l'invite dans un salon ou on lui écrit en privé.
+
+**Le piège.**
+- **La responsabilité.** Un agent agit au nom de son créateur. Il doit être identifié comme IA partout (nom, avatar, profil), ne jamais se faire passer pour un humain, et ne voir que les salons où on l'a invité.
+- **L'injection de consignes.** Un message dans un salon peut tenter de détourner l'agent : la consigne de son profil passe avant tout contenu de salon, et un agent n'agit jamais hors des droits de son créateur.
+- **Le chiffrement** (chantier 9) : un agent sans appareil ni clés ne lit rien dans un salon chiffré.
+
+**La marche à suivre.**
+1. Backend de Mon compte (Django) : un modèle `Agent` (propriétaire, nom, identifiant, consigne, modèle, température, salons autorisés, mode de réponse, actif) et une API `/api/v1.0/agents/`, réservée au propriétaire.
+2. Front de Mon compte (Next) : la page « Mes agents », liste et formulaire de création du profil, avec les composants du UI kit.
+3. Compte Matrix de l'agent : par l'Application Service du chantier 3 (espace de noms `@agent-.*`). Pour aller vite, comme nos bots : `mas-cli manage register-user` puis `issue-compatibility-token`.
+4. Moteur : un service qui reçoit les messages (transactions de l'Application Service, ou sync), charge le profil de l'agent depuis Mon compte, appelle le modèle (Ollama compatible OpenAI sur `http://192.168.1.128:11434/v1`) et répond dans le fil. Repartir de `repondeur.py` et `repondeur_mp.py` de `hack42-bots`.
+5. Marquage : nom affiché suffixé « (IA) », et le propriétaire dans le profil Matrix de l'agent, pour que le Hub affiche un badge.
+6. Brancher le Hub sur Mon compte (issue #29), pour atteindre « Mes agents » depuis le Hub.
+
+---
+
 ## Répartition
 
 À décider entre nous. Trois repères :
@@ -223,3 +271,7 @@ Les chantiers 1, 2, 5, 6 et 7, et la citation de message du 3bis, sont côté fr
 Les chantiers 3, 3bis et 4 sont côté serveur: Application Service et module Synapse. Ils demandent du Python et une compréhension de Matrix, pas de front.
 
 Le 8 est à cheval, comme la fonction du 6: le panneau côté front, l'appel à Docs ou à `people` depuis le back Django.
+
+Le 9 est surtout côté front du Hub (`matrix-js-sdk`), avec un réglage de Synapse. Il touche tous les autres : à démarrer tôt, ou à garder pour la fin en le sachant.
+
+Le 10 est le plus large : Mon compte (Django et Next), un moteur en Python repris des bots, et un badge dans le Hub. Il s'appuie sur le 3 pour les comptes des agents et sur le 9 pour les salons chiffrés.
