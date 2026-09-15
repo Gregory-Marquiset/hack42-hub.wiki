@@ -55,7 +55,9 @@ ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging hack42-stagin
 |---|---|
 | `~/deploiement/deployer.sh` | Récupère le code, configure, démarre ou met à jour, vérifie, prévient GitHub. Lancé par le timer systemd `hub-deploiement`. |
 | `~/deploiement/configurer.py` | Remplace `localhost` par les adresses publiques dans `~/hub`. Rejoué à chaque déploiement. |
-| `~/deploiement/comptes.sh` | Crée les comptes de l'équipe et de démo dans Keycloak. |
+| `~/deploiement/comptes.sh` | Crée les comptes de l'équipe et de démo dans le Keycloak local du Hub, inutilisé tant que `suite.env` existe. |
+| `~/deploiement/suite.env` | Branche le Hub sur le Keycloak commun de la Suite (voir plus bas). |
+| `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM 131 seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging et à ses bots. |
 | `~/deploiement/etat/` | Commit et domaine déployés, marqueurs du premier déploiement. |
 | `~/hub` | Clone du fork, remis sur la cible à chaque passage : ne rien y modifier à la main. |
 
@@ -68,7 +70,7 @@ Secrets, hors dépôt, en droits 600 :
   permission *Deployments*. Sans lui, le déploiement marche mais n'apparaît pas
   sur GitHub. Il expire vers le 14 octobre.
 
-## La Suite : Keycloak commun, Docs et Meet
+## La Suite : Keycloak commun, Docs, Meet et Mon compte
 
 Sur la VM 132 `hack-suite-01`, dans `~/suite`. Voir aussi [[Developper]].
 
@@ -78,17 +80,38 @@ Sur la VM 132 `hack-suite-01`, dans `~/suite`. Voir aussi [[Developper]].
 | Docs v5.6.1 | https://docs.hack42-suite.duckdns.org | 8081 |
 | Meet v1.31.0 | https://meet.hack42-suite.duckdns.org | 8082 |
 | LiveKit v1.13.7 | https://livekit.hack42-suite.duckdns.org | 7880, média 7883/tcp et 7884/udp |
+| Mon compte (`suitenumerique/accounts`, images `main`) | https://compte.hack42-suite.duckdns.org | 8084 |
 
 **Les deux Hub s'identifient par ce Keycloak.** Sur chaque VM du Hub,
 `~/deploiement/suite.env` (droits 600) porte le domaine de la Suite et les
 secrets des clients `hub-<env>` et `matrix-auth-<env>`. `configurer.py` le lit :
-Django et MAS pointent alors sur le realm `lasuite`. Sans ce fichier, le Hub
-reprend son Keycloak local.
+Django et MAS pointent alors sur le realm `lasuite`. Tant que ce fichier existe,
+`deployer.sh` arrête le Keycloak local du Hub après chaque démarrage et vérifie le
+realm `lasuite` à sa place ; `auth.hack42-hub` et `auth.hack42-staging` renvoient
+vers `auth.hack42-suite`. Sans ce fichier, le Hub reprend son Keycloak local.
 
 **Accès.** Chaque application demande une connexion. Pas d'inscription libre,
-verrou d'un quart d'heure après dix échecs. Les consoles d'administration
-(Keycloak, `/admin` de Docs et de Meet) sont bloquées par Caddy : elles restent
-en réseau local.
+verrou d'un quart d'heure après dix échecs. Pour aller vite pendant le hackathon,
+**les consoles d'administration sont ouvertes sur Internet**, derrière leur propre
+connexion :
+
+- Keycloak : https://auth.hack42-suite.duckdns.org/admin/lasuite/console/, avec
+  son compte d'équipe (les six comptes de l'équipe ont le rôle `realm-admin` du
+  realm `lasuite`, pas les comptes de démo) ; le realm `master` garde son compte
+  `admin` ;
+- `/admin` de Docs, Meet, People et Mon compte : super-utilisateur
+  `admin@hack42-suite.duckdns.org` dans chacun ;
+- `/admin` des deux Hub : super-utilisateur Django de chaque environnement.
+
+Les mots de passe d'administration ne sont pas ici : demander à Greg. À refermer
+à la fin du hackathon.
+
+**Mon compte** est le fournisseur d'identité de La Suite (issuer
+`https://compte.hack42-suite.duckdns.org/api/v1.0/o`). Il se place devant un
+fournisseur de type ProConnect : ici, le client `accounts` du Keycloak commun,
+qui lui fournit les scopes `given_name`, `usual_name` et `siret` et un userinfo
+signé (RS256). Connexion : `GET /api/v1.0/login/`. Le Hub, Docs et Meet ne
+passent pas encore par lui (chantier 10 de [[Objectifs]]).
 
 ```bash
 ssh greg@192.168.1.132
@@ -106,7 +129,12 @@ Secrets, sur la VM 132 uniquement, en droits 600 :
   secrets de tous les clients Keycloak ;
 - `~/suite/meet-applications.env` — identifiants et secrets des applications
   Meet `hub-staging`, `hub-prod`, `hub-local` ;
-- `~/suite-comptes.txt` — les comptes, même format que `~/hub-comptes.txt`.
+- `~/suite-comptes.txt` — les comptes, même format que `~/hub-comptes.txt` ;
+- `~/hack42-admins.txt` — tous les accès d'administration, Hub compris.
+
+`./keycloak-lasuite.sh` ajoute aussi `first_name`, `last_name` et `usual_name` au
+scope `profile` : sans eux, le Hub, Docs, People et Meet créent les comptes avec
+un nom vide.
 
 **Réseau.** Pare-feu Proxmox de la VM 132 : SSH depuis le LAN, ports
 d'application depuis Caddy et les VM du Hub, média LiveKit depuis Internet. La
@@ -178,10 +206,10 @@ Appliqué sur la VM à chaque passage, jamais commité :
 
 - **Adresses publiques** au lieu de `localhost` : Keycloak, MAS, Synapse,
   frontend, et l'origine CSRF de Django.
-- **Mots de passe de démo remplacés** : Keycloak et `/admin` sont publics, et la
-  stack de dev les livre avec des mots de passe documentés.
-- **Console d'administration Keycloak bloquée** dans Caddy (`/admin`,
-  `/realms/master`), pour la même raison.
+- **Mots de passe de démo remplacés** : `/admin` est public, et la stack de dev
+  le livre avec des mots de passe documentés.
+- **Keycloak local arrêté** quand `suite.env` existe : l'identification passe par
+  le Keycloak commun.
 
 ## Pièges
 
@@ -199,6 +227,10 @@ Appliqué sur la VM à chaque passage, jamais commité :
 - **Meet répond 404 sur `/external-api`** sans `EXTERNAL_API_ENABLED=True`, et
   « User not found » sans `OIDC_FALLBACK_TO_EMAIL_FOR_IDENTIFICATION=True` et
   `OIDC_USER_SUB_FIELD_IMMUTABLE=False`.
+- **Docs en 400 ou Meet en 502 après un `docker compose up -d`** qui recrée des
+  backends : les nginx des fronts gardent les anciennes adresses. `installer.sh`
+  relance `docs-frontend`, `meet-frontend` et `accounts-nginx` ; à la main,
+  `docker compose restart docs-frontend meet-frontend accounts-nginx`.
 - **Le backend Meet reste « starting »** sans `user: "1000"` dans le compose :
   Docker refuse d'y lancer le test de santé.
 - **quay.io tombe parfois en 502** : `installer.sh` continue avec les images déjà
