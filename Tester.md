@@ -8,6 +8,7 @@ Les mêmes comptes de démonstration partout : les deux Hub, Docs et Meet.
 | **Hub staging** | https://hack42-staging.duckdns.org | le travail en cours de l'équipe, peut casser |
 | **Docs** | https://docs.hack42-suite.duckdns.org | l'éditeur de documents de La Suite |
 | **Meet** | https://meet.hack42-suite.duckdns.org | la visio de La Suite |
+| **People** | https://people.hack42-suite.duckdns.org | l'annuaire : équipes et fiches des agents fictifs |
 
 ## Les comptes de démonstration
 
@@ -38,7 +39,7 @@ avec des noms, des postes et des administrations inventés.
 - **Écrire à un bot en privé** : ouvrez une nouvelle conversation, cherchez son nom, et écrivez-lui.
 - **Les fils** : les bots organisent des réunions, reportent des points, font des passations, en fil sous le message d'origine.
 - **La recherche** : Cmd+K ou Ctrl+K pour retrouver une conversation.
-- **Docs et Meet** : même compte, rien à recréer.
+- **Docs, Meet et People** : même compte, rien à recréer.
 
 ## À savoir
 

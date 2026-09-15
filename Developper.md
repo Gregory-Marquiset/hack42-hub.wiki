@@ -9,8 +9,9 @@ chez nous, sur la VM 132, derrière une connexion obligatoire.
 | Docs | https://docs.hack42-suite.duckdns.org | éditeur collaboratif, API externe |
 | Meet | https://meet.hack42-suite.duckdns.org | visio, API externe pour créer des salles |
 | LiveKit | `livekit.hack42-suite.duckdns.org` | l'audio et la vidéo de Meet, rien à faire |
+| People | https://people.hack42-suite.duckdns.org | l'annuaire : 1036 fiches, une organisation (DINUM) |
 
-Le Hub staging et le Hub prod s'identifient déjà par ce Keycloak.
+Le Hub staging, le Hub prod et People s'identifient déjà par ce Keycloak.
 
 ## Les comptes
 
@@ -122,8 +123,10 @@ d'utilisateur** : le premier qui le fait note le résultat ici.
 
 ## Ce qui n'est pas là
 
-- **People** n'est pas encore branché sur le Keycloak commun, et son API serveur
-  n'expose pas les contacts : le chantier 6 devra passer par sa base ou par une
-  évolution de People.
+- **People** est branché sur le Keycloak commun, mais son API serveur
+  (`/resource-server/v1.0/`) n'expose que les équipes et le profil de
+  l'utilisateur, **pas les contacts** : le poste et le service d'une fiche ne
+  sont lisibles que connecté à People (`/api/v1.0/contacts/`). Le chantier 6
+  devra passer par sa base ou par une évolution de People.
 - **Meet** tourne sans enregistrement, transcription ni résumé.
 - Aucun mail ne part : invitations et notifications par mail échouent.

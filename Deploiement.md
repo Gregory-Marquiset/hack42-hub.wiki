@@ -112,6 +112,31 @@ Secrets, sur la VM 132 uniquement, en droits 600 :
 d'application depuis Caddy et les VM du Hub, média LiveKit depuis Internet. La
 Bbox redirige 7883/tcp et 7884/udp vers 192.168.1.132.
 
+### People
+
+L'annuaire reste sur la VM 131, dans `~/people`, en mode développement, publié
+sur https://people.hack42-suite.duckdns.org : Caddy envoie `/api`, `/static`,
+`/o` et `/resource-server` à Django (8071), le reste au front (3000).
+
+`~/deploiement/people-suite.py` le branche sur le Keycloak commun, et se rejoue :
+
+```bash
+ssh greg@192.168.1.131 'python3 ~/deploiement/people-suite.py'
+```
+
+- Il écrit les variables de connexion dans `env.d/development/common` (droits
+  600, sauvegarde `common.avant-suite`) et corrige `settings.py`,
+  `.env.development` et `next.config.js` pour l'adresse publique.
+- Il rattache les comptes déjà présents dans People à leur identité du Keycloak
+  commun, par `~/deploiement/people-comptes.csv` : même utilisateur, même
+  organisation. Le secret du client `people` est dans
+  `~/deploiement/people-suite.env` (600).
+- Un nouveau compte Keycloak entre dans l'organisation de la DINUM grâce au
+  claim `siret` fixé sur le client `people`.
+
+Après un redémarrage de la VM 131, People se relance à la main :
+`cd ~/people && docker compose up -d --pull never app-dev frontend-dev celery-dev celery-beat-dev nginx maildev dimail`.
+
 ## Ce que le déploiement change par rapport au Hub
 
 Appliqué sur la VM à chaque passage, jamais commité :
