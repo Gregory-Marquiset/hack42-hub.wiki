@@ -68,6 +68,50 @@ Secrets, hors dépôt, en droits 600 :
   permission *Deployments*. Sans lui, le déploiement marche mais n'apparaît pas
   sur GitHub. Il expire vers le 14 octobre.
 
+## La Suite : Keycloak commun, Docs et Meet
+
+Sur la VM 132 `hack-suite-01`, dans `~/suite`. Voir aussi [[Developper]].
+
+| Service | Adresse | Port sur la VM |
+|---|---|---|
+| Keycloak commun (realm `lasuite`) | https://auth.hack42-suite.duckdns.org | 8080 |
+| Docs v5.6.1 | https://docs.hack42-suite.duckdns.org | 8081 |
+| Meet v1.31.0 | https://meet.hack42-suite.duckdns.org | 8082 |
+| LiveKit v1.13.7 | https://livekit.hack42-suite.duckdns.org | 7880, média 7883/tcp et 7884/udp |
+
+**Les deux Hub s'identifient par ce Keycloak.** Sur chaque VM du Hub,
+`~/deploiement/suite.env` (droits 600) porte le domaine de la Suite et les
+secrets des clients `hub-<env>` et `matrix-auth-<env>`. `configurer.py` le lit :
+Django et MAS pointent alors sur le realm `lasuite`. Sans ce fichier, le Hub
+reprend son Keycloak local.
+
+**Accès.** Chaque application demande une connexion. Pas d'inscription libre,
+verrou d'un quart d'heure après dix échecs. Les consoles d'administration
+(Keycloak, `/admin` de Docs et de Meet) sont bloquées par Caddy : elles restent
+en réseau local.
+
+```bash
+ssh greg@192.168.1.132
+cd ~/suite
+docker compose ps                       # état
+docker compose logs -f meet-backend     # journaux d'un service
+./installer.sh                          # tout remettre en place, reprenable
+./keycloak-lasuite.sh                   # réappliquer realm, clients et comptes
+./meet-applications.sh                  # créer les applications Meet manquantes
+```
+
+Secrets, sur la VM 132 uniquement, en droits 600 :
+
+- `~/suite/.env` — mots de passe des bases, secrets de Docs, Meet, LiveKit, et
+  secrets de tous les clients Keycloak ;
+- `~/suite/meet-applications.env` — identifiants et secrets des applications
+  Meet `hub-staging`, `hub-prod`, `hub-local` ;
+- `~/suite-comptes.txt` — les comptes, même format que `~/hub-comptes.txt`.
+
+**Réseau.** Pare-feu Proxmox de la VM 132 : SSH depuis le LAN, ports
+d'application depuis Caddy et les VM du Hub, média LiveKit depuis Internet. La
+Bbox redirige 7883/tcp et 7884/udp vers 192.168.1.132.
+
 ## Ce que le déploiement change par rapport au Hub
 
 Appliqué sur la VM à chaque passage, jamais commité :
@@ -90,3 +134,12 @@ Appliqué sur la VM à chaque passage, jamais commité :
   sans conséquence.
 - **L'image du frontend pèse 7 Go.** Si le disque manque :
   `docker builder prune -f`.
+- **Docs refuse de démarrer** si `EXTERNAL_API` est écrit en JSON : c'est un
+  dictionnaire Python, `True` et non `true`.
+- **Meet répond 404 sur `/external-api`** sans `EXTERNAL_API_ENABLED=True`, et
+  « User not found » sans `OIDC_FALLBACK_TO_EMAIL_FOR_IDENTIFICATION=True` et
+  `OIDC_USER_SUB_FIELD_IMMUTABLE=False`.
+- **Le backend Meet reste « starting »** sans `user: "1000"` dans le compose :
+  Docker refuse d'y lancer le test de santé.
+- **quay.io tombe parfois en 502** : `installer.sh` continue avec les images déjà
+  présentes.

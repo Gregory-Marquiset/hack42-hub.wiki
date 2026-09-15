@@ -12,4 +12,5 @@ reviennent par PR.
 
 - [[Objectifs]] — ce qu'on veut construire pendant le challenge
 - [[Tester]] — les adresses et les comptes de démonstration, pour essayer le Hub
-- [[Deploiement]] — staging et prod : publier, suivre, dépanner
+- [[Developper]] — brancher son Hub sur Docs, Meet et le Keycloak commun
+- [[Deploiement]] — staging, prod et la Suite : publier, suivre, dépanner
