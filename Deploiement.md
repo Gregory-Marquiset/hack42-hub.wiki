@@ -137,6 +137,41 @@ ssh greg@192.168.1.131 'python3 ~/deploiement/people-suite.py'
 Après un redémarrage de la VM 131, People se relance à la main :
 `cd ~/people && docker compose up -d --pull never app-dev frontend-dev celery-dev celery-beat-dev nginx maildev dimail`.
 
+## Ollama des bots
+
+Les bots du staging et de la prod écrivent avec `mistral:7b`, servi par Ollama
+dans le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti). Les deux VM
+partagent ce GPU.
+
+**Quatre générations en parallèle.** Par défaut Ollama n'en traite qu'une : le
+flux continu d'une VM affamait l'autre. Réglé par
+`/etc/systemd/system/ollama.service.d/parallele.conf`
+(`OLLAMA_NUM_PARALLEL=4`, environ 6,5 Go de VRAM sur 11).
+
+**Surveillance et déblocage automatique.** Ollama peut se bloquer : l'API
+répond, mais plus aucune génération ne sort et le GPU reste à 100 %. Seul un
+redémarrage le débloque.
+
+| Élément, dans le LXC 140 | Rôle |
+|---|---|
+| `/usr/local/bin/ollama-surveillance.sh` | Demande une vraie génération d'un token (90 s max). Après 3 échecs d'affilée, redémarre Ollama, au plus une fois toutes les 10 minutes. Ne fait rien si aucun modèle n'est chargé. |
+| `ollama-surveillance.timer` | Lance la sonde chaque minute. |
+| `/var/lib/ollama-surveillance/historique` | Date de chaque redémarrage automatique. |
+
+Copie de référence sur `marquis`, dans `/root/hack42-ollama`, avec `parallele.conf`.
+
+```bash
+ssh root@marquis
+pct exec 140 -- journalctl -t ollama-surveillance -n 20        # échecs et relances
+pct exec 140 -- cat /var/lib/ollama-surveillance/historique    # relances passées
+pct exec 140 -- systemctl list-timers ollama-surveillance.timer
+pct exec 140 -- /usr/local/bin/ollama-surveillance.sh          # sonde à la main
+pct exec 140 -- systemctl restart ollama                       # débloquer à la main
+```
+
+Côté bots, une génération en échec ne coûte qu'un message : le simulateur écrit
+« Ollama indisponible » et continue (`ssh greg@192.168.1.131 ~/bots/logs.sh`).
+
 ## Ce que le déploiement change par rapport au Hub
 
 Appliqué sur la VM à chaque passage, jamais commité :
@@ -168,3 +203,6 @@ Appliqué sur la VM à chaque passage, jamais commité :
   Docker refuse d'y lancer le test de santé.
 - **quay.io tombe parfois en 502** : `installer.sh` continue avec les images déjà
   présentes.
+- **Les bots se taisent alors qu'Ollama « répond »** : `/api/tags` reste rapide
+  même quand Ollama est bloqué, et son journal ne note une requête qu'une fois
+  finie. Tester une génération (la sonde de surveillance le fait).
