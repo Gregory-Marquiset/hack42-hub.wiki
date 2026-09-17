@@ -20,7 +20,7 @@ par PR : pas de branche intermédiaire, pas de base `upstream/main`.
 
 ```bash
 git push origin main                      # staging, dans les 2 minutes
-git tag v0.4.0 && git push origin v0.4.0  # prod, dans les 2 minutes
+git tag v0.5.0 && git push origin v0.5.0  # prod, dans les 2 minutes
 ```
 
 Chaque VM interroge le fork toutes les deux minutes et se met à jour seule.
@@ -32,9 +32,12 @@ sans reconstruire. Une dépendance modifiée (`package.json`, `yarn.lock`,
 `pyproject.toml`, `uv.lock`, un `Dockerfile`) reconstruit les images, ce qui
 prend quelques minutes.
 
-Dernière mise en production : **v0.4.0** (17 septembre) — messages privés
-d'Ariane, liens d'invitation, documents des réunions et des salons, tableau
-blanc dans l'archive.
+Dernière mise en production : **v0.5.0** (17 septembre) — tableau blanc
+partagé entre les participants, espace nommé par Ariane, bouton pour rejoindre
+une réunion depuis son message, adresses cliquables.
+
+Un tag posé juste après un passage du timer attend le passage suivant : la
+prod ne déploie pas plus vite que ses deux minutes.
 
 ## Suivre un déploiement
 
@@ -226,7 +229,10 @@ ssh greg@192.168.1.131 'cd ~/hub && docker compose --profile transcript logs --t
 
 ## Tableau blanc des réunions
 
-Depuis v0.4.0, la fenêtre de réunion ouvre un **Excalidraw** à côté de l'appel.
+Depuis v0.4.0, la fenêtre de réunion ouvre un **Excalidraw** à côté de l'appel,
+et depuis v0.5.0 il s'ouvre pour **tous les participants à la fois** : l'état
+ouvert/fermé est écrit dans l'état de la réunion, que n'importe quel membre
+peut changer.
 La salle et la clé qui chiffre son dessin sont **dérivées de l'identifiant de la
 réunion** : chaque participant calcule les mêmes, sans rien stocker de plus. Qui
 peut rejoindre l'appel peut donc ouvrir son tableau.
@@ -253,6 +259,10 @@ qui échoue si une nouvelle version d'Excalidraw ne s'y prête plus :
    qui l'ouvre a la même adresse que lui, ce qui arrive après un rechargement
    dans le cadre. Son service worker est aussi remplacé par un script qui vide
    son cache et se retire, sinon les navigateurs gardent l'ancienne version.
+
+Le Hub ajoute `?u=<nom>` à l'adresse du tableau, et l'image écrit ce nom là où
+Excalidraw le lit (`username.js`) : les curseurs portent le nom des
+participants au lieu d'un nom tiré au hasard.
 
 **Dans l'archive.** À la clôture, le back attend `MEETING_BOARD_SAVE_DELAY`
 (15 s par défaut, le temps que les tableaux encore ouverts enregistrent leurs
@@ -366,8 +376,6 @@ Appliqué sur la VM à chaque passage, jamais commité :
   fichier par un `mv`.
 - **« Update branch » sur une PR** peut résoudre un conflit du CHANGELOG en
   supprimant les entrées de la branche : `check-changelog` échoue alors.
-- **Un tag posé juste après un passage du timer** attend le passage suivant :
-  la prod ne déploie pas plus vite que ses deux minutes.
 - **Le tableau blanc reste vide ou affiche « I'm not a pretzel! »** : le
   navigateur sert l'ancienne image depuis le cache de son service worker.
   Rechargement forcé, ou vider les données du site `board.<domaine>`.
