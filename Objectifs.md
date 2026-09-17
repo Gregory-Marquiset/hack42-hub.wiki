@@ -7,6 +7,24 @@ On part du **Hub** de La Suite (`suitenumerique/hub`, « meet + chat ») et on l
 
 Neuf chantiers. Pour chacun: ce qui existe déjà dans le Hub, ce qu'on construit, et le piège à connaître.
 
+## Où on en est (17 septembre, prod en v0.4.0)
+
+| Chantier | État |
+|---|---|
+| 1. Affichage, espaces et salons | **en ligne** — espaces et salons créés depuis le panneau de gauche |
+| 2. Gestion de réunion | **en ligne** — de la planification à l'archive, tableau blanc compris |
+| 3. API pour créer salons et fils | **partiel** — l'Application Service tourne (Ariane) ; pas d'API métier ouverte |
+| 3bis. Ouverture aux autres outils | **à faire** — ni webhook entrant, ni abonnement sortant, ni lien vers un message |
+| 4. Droits | **à faire** — pas de module Synapse |
+| 5. Notifications | **partiel** — notifications du navigateur et non-lus ; les règles Matrix ne sont pas réglables |
+| 6. Qui est qui, qui est là | **partiel** — présence et disponibilité en ligne, étiquettes de métier saisies à la main ; l'annuaire People n'est pas branché |
+| 7. Recherche | **en ligne** — conversations et messages, saut au message |
+| 8. Documents | **partiel** — documents d'un salon et d'une réunion ; rien depuis Docs ni Drive |
+| 9. Chiffrement | **partiel** — salons et MP chiffrés ; pas de vérification de session ni de sauvegarde de clés |
+| 10. Agents IA par utilisateur | **à faire** — seuls nos bots et Ariane existent |
+
+Le détail de chaque chantier suit, avec ce qui a été fait sous « Où on en est ».
+
 skill libs officiel a utiliser absolument https://github.com/etalab-ia/skills
 
 ### Où on travaille
@@ -33,6 +51,10 @@ Le Hub montre une seule liste de conversations. Pas d'espaces, pas de salons ran
 
 **Ce qu'on construit.** Uniquement du front: un panneau qui sépare nettement espaces, salons et fils, et les conversations privées un-à-un ou petit groupe sorties de l'arborescence, comme des MP.
 
+**Où on en est (17/09).** En ligne : espaces et salons se créent depuis le panneau de gauche, avec
+leurs photos, et les fils ont leur panneau. Reste le rangement fin promis par le
+chantier (arborescence complète, MP sortis de l'arborescence par `m.direct`).
+
 **Le piège.** Deux. Le Hub décide qu'une conversation est directe **en comptant ses membres** (`matrixRoomMapping.ts`): un salon à deux passe pour un MP. Et on doit utiliser leur DA: les [components](https://suitenumerique.github.io/ui-kit/?path=/docs/components-button--docs), la [typographie](https://www.info.gouv.fr/marque-de-letat/la-typographie) et l'[UI kit](https://www.figma.com/community/file/1562860630562131728/lasuite-ui-kit) figma.
 
 **La marche à suivre.**
@@ -50,6 +72,17 @@ Aujourd'hui on lance une visio et c'est tout. Pas de planification, pas d'ordre 
 **Ce qui existe.** Meet (Visio) fait déjà caméra, partage d'écran, audio, chat, transcription, diarisation et résumé par IA, en production: on ne le refait pas. Le Hub a ouvert l'issue #38, « Start / join a meeting tool »: le besoin est reconnu, rien n'est fait.
 
 **Ce qu'on construit.** Un bouton dans le salon et en privé qui ouvre une réunion planifiée: date, heure, invitations, ordre du jour, documents joints. Un salon temporaire dédié. Excalidraw et le partage de documents pendant la réunion. Après: le chat reste ouvert un temps défini, le transcript et une synthèse arrivent, puis tout se clôt et devient téléchargeable en archive.
+
+**Où on en est (17/09).** Fait, et déployé en prod. Une réunion se lance ou se programme depuis
+une conversation (nom, durée, ordre du jour, fichiers joints), s'affiche dans une
+fenêtre réductible, se prolonge, se clôture — ou se clôture seule une fois vide
+passé son heure de fin. Sous-titres en direct, transcription enregistrée dans
+Docs, Ariane dans le chat de l'appel, archive ZIP téléchargeable par les membres.
+Depuis v0.4.0 : messages privés d'Ariane aux membres, indicateur sur l'icône,
+lien d'invitation pour l'extérieur, fiche d'une réunion à venir avec ses
+documents, et tableau blanc Excalidraw partagé, repris dans l'archive.
+La réunion est portée par l'état du salon (`io.lasuite.hub.meeting`) plutôt que
+par un salon temporaire : le fil de discussion reste celui du salon.
 
 **Le piège.** Meet n'expose pas l'état d'une réunion en cours ou terminée. C'est documenté comme bloquant dans le projet Hub de la DINUM. Notre clôture automatique ne pourra donc pas s'appuyer dessus: on la pilotera par un minuteur côté salon. Et le Hub n'affiche pas de widgets: ce qu'Element sait faire, il faudra le rendre nous-mêmes.
 
@@ -71,6 +104,10 @@ On passe aujourd'hui par des comptes « bot » (nos bots de démo ont chacun un 
 
 **Ce qu'on construit.** Un **Application Service** Matrix: un service déclaré côté Synapse, avec son jeton, qui agit sans compte utilisateur. C'est le mécanisme prévu pour ça. Plus une petite API métier par-dessus, pour créer un salon, inviter, et lancer les commandes utiles.
 
+**Où on en est (17/09).** L'Application Service existe et sert Ariane : elle agit sous son propre
+compte, entre dans un salon **sur invitation seulement**, répond aux mentions et
+écrit en message privé. L'API métier ouverte aux autres outils reste à faire.
+
 **Le piège.** Le Synapse du Hub délègue l'authentification à MAS. Un Application Service y reste possible, mais c'est la première chose à vérifier, avant d'écrire la suite.
 
 **La marche à suivre.**
@@ -88,6 +125,10 @@ Une alerte de supervision, un ticket, un déploiement: rien n'arrive dans le Hub
 **Ce qui existe.** Deux sens, un seul mécanisme. Pour l'entrant, `matrix-hookshot` (matrix-org) est le pont de référence: une adresse de webhook par salon, et une fonction de mise en forme par source. Pour le sortant, un Application Service reçoit déjà de Synapse tous les événements de ses salons. Dans les deux cas, c'est un **Application Service**: ce chantier repose sur le [3](#3-pas-dapi-pour-créer-salons-et-fils).
 
 **Ce qu'on construit.** Entrant: une adresse de webhook qu'on colle dans Alertmanager, Grafana ou GitLab, et l'alerte arrive formatée dans le salon d'astreinte. Sortant: un abonnement « tel salon, tel type de message → telle adresse externe ».
+
+**Où on en est (17/09).** Rien de ce chantier n'est fait. À noter : le chiffrement est arrivé
+(chantier 9), donc l'Application Service devra bien gérer ses clés pour lire ou
+écrire dans un salon chiffré.
 
 **Le piège.** Le chiffrement, même s'il n'est pas encore là. Les salons du Hub sont en clair aujourd'hui, mais le chiffrement de bout en bout arrive (#29): dans un salon chiffré, l'Application Service devra chiffrer lui-même, derrière deux options expérimentales de Synapse. Et une tempête d'alertes noie un salon en une minute, il faut regrouper avant de poster.
 
@@ -128,6 +169,10 @@ Création et suppression sont le même droit, donc impossible d'autoriser l'un s
 
 **Ce qu'on construit.** Un module Synapse, qui sépare les droits et permet au créateur d'un salon de retirer le statut administrateur. Plus, côté Hub, l'écran qui s'en sert.
 
+**Où on en est (17/09).** Rien de ce chantier n'est fait : les droits restent
+ceux de Matrix, et seul le chiffrement d'un salon a ajouté un choix à sa
+création.
+
 **Le piège.** Synapse **interdit de rétrograder quelqu'un de niveau égal ou supérieur**. C'est le protocole. Ça se contourne côté serveur, jamais côté client.
 
 **La marche à suivre.**
@@ -148,6 +193,10 @@ On ne sait pas ce qui déclenche quoi, ni comment le régler.
 
 **Ce qu'on construit.** De la clarification d'interface: voir qui, où et quoi, simple, efficace et clair.
 
+**Où on en est (17/09).** Le Hub notifie les messages, les réponses en fil et les invitations, et
+suit les non-lus. Les règles Matrix ne sont toujours ni lues ni réglables : tout
+le chantier reste à faire.
+
 **Le piège.** Aucun.
 
 **La marche à suivre.**
@@ -166,6 +215,11 @@ Pas d'indicateur de disponibilité, et rien qui dise la fonction des gens.
 
 **Ce qu'on construit.** Un statut disponible/absent/occupé, et un encart de fonction à côté du nom: « CTO DINUM », « RH MASA », « stagiaire MINARM ».
 
+**Où on en est (17/09).** La présence et la disponibilité sont en ligne. Les étiquettes de métier
+(PO, PM, DEV ou un titre libre) sont saisies par chacun dans « Mon rôle » et
+s'affichent à côté des noms : c'est le Hub qui les garde, l'annuaire People n'est
+pas encore la source.
+
 **Le piège.** La fonction n'est nulle part dans Matrix, il faut une source: l'annuaire `suitenumerique/people`, déployé chez nous sur la VM 131. Et son API demande un jeton OAuth2: il ne doit pas finir dans le navigateur.
 
 **La marche à suivre.**
@@ -183,6 +237,10 @@ On ne peut pas chercher dans les messages. Une fois qu'une information a défil�
 **Ce qui existe.** Le Hub a déjà une **recherche de conversations** (Cmd+K, `features/chat/search`): elle trouve une conversation par son nom ou ses participants, avec un index local en IndexedDB, reconstruit depuis le sync et effacé à la déconnexion. Mais elle ne lit pas le contenu des messages. Matrix a aussi une recherche côté serveur (`POST /_matrix/client/v3/search`), mais elle ne voit que ce que le serveur peut lire: elle marche sur le Hub d'aujourd'hui, en clair, et cessera de marcher dès que le chiffrement arrivera (#29). L'issue Hub #42 « Search entry point » est ouverte.
 
 **Ce qu'on construit.** La recherche dans les messages, entièrement dans le navigateur, sur ce que l'utilisateur a déjà le droit de lire, en étendant l'index qui existe. Une barre de recherche façon Discord: filtrer par salon, par auteur, par date, et sauter directement au message dans son fil.
+
+**Où on en est (17/09).** Fait : la recherche lit le contenu des messages depuis l'index local,
+survit à un rechargement (IndexedDB), et ouvre le message trouvé à sa place dans
+la conversation, avec un clignotement.
 
 **Le piège.** Trois. L'index appartient à un appareil: sur un nouveau navigateur il est vide, il faut le reconstruire en repaginant l'historique. Il contient du texte en clair sur le poste, ce qui doit être assumé et effacé à la déconnexion, comme le Hub le fait déjà pour son index. Et Element résout ça côté bureau avec Seshat, un composant natif inutilisable dans un navigateur: on ne pourra pas le reprendre.
 
@@ -203,6 +261,13 @@ On colle un lien, il remonte dans le fil et disparaît. Rien ne dit qu'un salon,
 
 **Ce qu'on construit.** Un panneau « Documents » sur le salon, l'espace et le fil. Un événement d'état maison porte la liste des documents liés, Docs ou Drive; un fil n'ayant pas d'état propre, on l'accroche à son message racine. Ça se branche directement sur le chantier 2: l'ordre du jour et le compte rendu d'une réunion deviennent des documents liés au salon temporaire.
 
+**Où on en est (17/09).** Deux morceaux sont en ligne, mais pas par Docs : l'onglet **Documents**
+d'un salon liste ses fichiers et en ajoute depuis l'appareil (chiffrés quand le
+salon l'est), et une réunion garde ses documents (ordre du jour, fichiers joints,
+liens), qui partent dans son archive. Lier un document **Docs ou Drive**, avec
+l'ouverture des droits par l'API serveur à serveur, reste à faire — c'est la
+suite prévue.
+
 **Le piège.** Les droits ne suivent pas le lien. Docs a son propre contrôle d'accès: coller l'adresse d'un document dans un salon ne l'ouvre à personne, et les membres tomberont sur un refus. Il faut passer par l'API server-to-server pour accorder l'accès au moment où on lie le document, c'est exactement ce que fait Meet, donc le chemin est tracé.
 
 **La marche à suivre.**
@@ -221,6 +286,12 @@ Aujourd'hui tout circule en clair : messages privés, groupes, salons. Le serveu
 **Ce qui existe.** Le Hub initialise déjà le chiffrement de `matrix-js-sdk` (`initRustCrypto` dans `features/matrix/initMatrix.ts`), garde un magasin de clés par utilisateur en IndexedDB, effacé à la déconnexion, et sait déchiffrer un événement entrant (`decryptEventIfNeeded`). L'issue Hub #29 « Session verification (message decryption) » est ouverte, rien n'est fait. Le Synapse du Hub a `encryption_enabled_by_default_for_room_type: off`. Nos bots savent déjà répondre dans un salon chiffré (dépôt `hack42-bots`).
 
 **Ce qu'on construit.** Les conversations privées et les groupes chiffrés dès leur création. Une clé de récupération donnée à l'utilisateur à sa première connexion, avec sauvegarde des clés sur le serveur. La vérification d'une nouvelle session (émojis ou clé de récupération), pour relire l'historique sur un nouveau navigateur. Un affichage franc des messages qu'on ne peut pas déchiffrer.
+
+**Où on en est (17/09).** Les conversations sont chiffrées : un message privé toujours, un salon
+au choix à sa création (choix définitif), avec un cadenas dans la liste et dans
+l'en-tête. Ariane n'entre jamais dans un salon chiffré. Restent la vérification
+d'une nouvelle session, la clé de récupération et la sauvegarde des clés : sur un
+nouveau navigateur, l'historique chiffré n'est pas relisible.
 
 **Le piège.** Deux.
 - **MAS.** Avec l'authentification déléguée, publier ou réinitialiser la signature croisée ne se valide pas par mot de passe : Synapse renvoie vers la page de compte de MAS (action `org.matrix.cross_signing_reset`). `matrix-js-sdk` ne gère pas ce détour, Element le fait : le Hub devra ouvrir la page de MAS, attendre la confirmation, puis réessayer.
@@ -246,6 +317,10 @@ Aujourd'hui les seuls bots sont les nôtres, montés à la main. Un agent public
 - **Nos 100 bots** savent déjà écrire, répondre en salon, en fil et en message privé chiffré, avec `mistral:7b` sur notre Ollama (dépôt `hack42-bots`).
 
 **Ce qu'on construit.** Dans Mon compte, une page « Mes agents ». Créer un agent passe par un **profil de paramétrage** : nom, avatar, rôle et consigne, ton, langue, modèle, documents Docs de référence, salons où il peut intervenir, qui peut lui parler, et s'il répond seul ou seulement quand on le mentionne. L'agent apparaît dans le Hub comme un compte Matrix, clairement marqué IA : on l'invite dans un salon ou on lui écrit en privé.
+
+**Où on en est (17/09).** Rien de ce chantier n'est fait. Ce qui s'en approche : Ariane, un seul
+assistant partagé, et nos 100 bots de démonstration. Mon compte est installé mais
+le Hub ne s'y connecte pas encore.
 
 **Le piège.**
 - **La responsabilité.** Un agent agit au nom de son créateur. Il doit être identifié comme IA partout (nom, avatar, profil), ne jamais se faire passer pour un humain, et ne voir que les salons où on l'a invité.
