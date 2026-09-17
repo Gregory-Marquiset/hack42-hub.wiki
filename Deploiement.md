@@ -20,7 +20,7 @@ par PR : pas de branche intermédiaire, pas de base `upstream/main`.
 
 ```bash
 git push origin main                      # staging, dans les 2 minutes
-git tag v0.5.0 && git push origin v0.5.0  # prod, dans les 2 minutes
+git tag v0.6.0 && git push origin v0.6.0  # prod, dans les 2 minutes
 ```
 
 Chaque VM interroge le fork toutes les deux minutes et se met à jour seule.
@@ -32,9 +32,9 @@ sans reconstruire. Une dépendance modifiée (`package.json`, `yarn.lock`,
 `pyproject.toml`, `uv.lock`, un `Dockerfile`) reconstruit les images, ce qui
 prend quelques minutes.
 
-Dernière mise en production : **v0.5.0** (17 septembre) — tableau blanc
-partagé entre les participants, espace nommé par Ariane, bouton pour rejoindre
-une réunion depuis son message, adresses cliquables.
+Dernière mise en production : **v0.6.0** (17 septembre) — panneau de gauche
+remanié, réglages des notifications, documents Docs des réunions, saut vers un
+message corrigé.
 
 Un tag posé juste après un passage du timer attend le passage suivant : la
 prod ne déploie pas plus vite que ses deux minutes.
@@ -279,6 +279,19 @@ ssh greg@192.168.1.131 'cd ~/hub && docker compose logs --tail 30 excalidraw-roo
 
 ## Documents des réunions
 
+Depuis v0.6.0, un membre peut aussi **créer un document Docs vide** depuis une
+réunion (`POST meetings/<slug>/documents/new/`), au nom de celui qui le
+demande, par le jeton serveur à serveur déjà en place. Le Hub le liste avec la
+réunion ; **le partage reste à faire dans Docs** : le Hub ne peut pas ouvrir
+les droits, son jeton ne sait que créer.
+
+Un vrai sélecteur (« choisir parmi mes documents ») n'est pas possible en
+l'état : l'API de Docs ignore les jetons — elle authentifie une session de
+navigateur — et Docs n'envoie pas d'en-tête d'autorisation d'origine pour le
+Hub. Il faudrait modifier notre déploiement de Docs (origine autorisée et
+cookies inter-sites), au prix de sa protection anti-CSRF.
+
+
 Un membre peut joindre des fichiers à une réunion tant qu'elle n'est pas
 clôturée (fiche de la réunion, bouton « + »). Le Hub les garde (table
 `MeetingAttachment`, fichiers dans son stockage S3/MinIO) et les met dans
@@ -339,6 +352,9 @@ Appliqué sur la VM à chaque passage, jamais commité :
 
 ## Pièges
 
+- **Les réglages de test héritent de l'environnement** : Docs et le magasin de
+  scènes des tableaux y sont coupés explicitement, après qu'un test a créé un
+  vrai document sur le Docs déployé.
 - **Changer de domaine** change le nom du serveur Matrix, gravé dans chaque
   identifiant. `deployer.sh` refuse et demande une remise à zéro manuelle.
 - **Supprimer `etat/installe`** relance un bootstrap complet, qui vide la base.
