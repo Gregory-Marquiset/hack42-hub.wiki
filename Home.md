@@ -14,14 +14,14 @@ reviennent par PR.
 
 | | Adresse | Version |
 |---|---|---|
-| **prod** | https://hack42-hub.duckdns.org | **v0.5.0** |
+| **prod** | https://hack42-hub.duckdns.org | **v0.6.0** |
 | **staging** | https://hack42-staging.duckdns.org | `main`, en avance sur la prod |
 
 Autour du Hub, sur nos serveurs : Keycloak commun, Docs, Meet, People et Mon
 compte (voir [[Developper]]), les bots de démonstration, et le GPU qui fait
 tourner les bots et les sous-titres des réunions.
 
-**Dans la prod (v0.5.0)** :
+**Dans la prod (v0.6.0)** :
 
 - recherche des conversations et des messages, historique compris ;
 - Ariane, l'assistant (`@Ariane`), dans les salons et dans le chat des appels ;
@@ -44,6 +44,11 @@ tourner les bots et les sous-titres des réunions.
 - documents d'un salon, partagés depuis l'appareil, chiffrés dans le navigateur
   quand le salon l'est ;
 - adresses web cliquables dans les messages ;
+- réglages des notifications Matrix depuis le Hub, et mise en sourdine d'une
+  conversation ;
+- documents Docs d'une réunion : tout membre en liste un ou en crée un vide ;
+- panneau de gauche remanié : les espaces sur un rail, avec leurs icônes, et
+  trois listes fixes (espaces, messages directs, salons) ;
 - chiffrement de bout en bout des conversations, étiquettes de métier
   facultatives sur les profils.
 
