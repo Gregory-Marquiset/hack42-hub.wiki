@@ -7,7 +7,7 @@ On part du **Hub** de La Suite (`suitenumerique/hub`, « meet + chat ») et on l
 
 Neuf chantiers. Pour chacun: ce qui existe déjà dans le Hub, ce qu'on construit, et le piège à connaître.
 
-## Où on en est (17 septembre, prod en v0.5.0)
+## Où on en est (17 septembre, prod en v0.6.0)
 
 | Chantier | État |
 |---|---|
@@ -16,10 +16,10 @@ Neuf chantiers. Pour chacun: ce qui existe déjà dans le Hub, ce qu'on construi
 | 3. API pour créer salons et fils | **partiel** — l'Application Service tourne (Ariane) ; pas d'API métier ouverte |
 | 3bis. Ouverture aux autres outils | **à faire** — ni webhook entrant, ni abonnement sortant, ni lien vers un message |
 | 4. Droits | **à faire** — pas de module Synapse |
-| 5. Notifications | **partiel** — notifications du navigateur et non-lus ; les règles Matrix ne sont pas réglables |
+| 5. Notifications | **en ligne** — règles Matrix lisibles et réglables depuis le Hub, mise en sourdine d'une conversation |
 | 6. Qui est qui, qui est là | **partiel** — présence et disponibilité en ligne, étiquettes de métier saisies à la main ; l'annuaire People n'est pas branché |
 | 7. Recherche | **en ligne** — conversations et messages, saut au message |
-| 8. Documents | **partiel** — documents d'un salon et d'une réunion ; rien depuis Docs ni Drive |
+| 8. Documents | **partiel** — documents d'un salon et d'une réunion, création d'un document Docs ; pas de sélecteur Docs, pas de Drive |
 | 9. Chiffrement | **partiel** — salons et MP chiffrés ; pas de vérification de session ni de sauvegarde de clés |
 | 10. Agents IA par utilisateur | **à faire** — seuls nos bots et Ariane existent |
 
@@ -195,9 +195,10 @@ On ne sait pas ce qui déclenche quoi, ni comment le régler.
 
 **Ce qu'on construit.** De la clarification d'interface: voir qui, où et quoi, simple, efficace et clair.
 
-**Où on en est (17/09).** Le Hub notifie les messages, les réponses en fil et les invitations, et
-suit les non-lus. Les règles Matrix ne sont toujours ni lues ni réglables : tout
-le chantier reste à faire.
+**Où on en est (17/09).** Fait : les règles de notification de Matrix sont
+lues, traduites en phrases lisibles et modifiables depuis un panneau de
+réglages, et une conversation se met en sourdine depuis son en-tête ou son
+panneau de fils. Les notifications du navigateur suivent ces règles.
 
 **Le piège.** Aucun.
 
