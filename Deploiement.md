@@ -20,7 +20,7 @@ par PR : pas de branche intermédiaire, pas de base `upstream/main`.
 
 ```bash
 git push origin main                      # staging, dans les 2 minutes
-git tag v0.2.0 && git push origin v0.2.0  # prod, dans les 2 minutes
+git tag v0.4.0 && git push origin v0.4.0  # prod, dans les 2 minutes
 ```
 
 Chaque VM interroge le fork toutes les deux minutes et se met à jour seule.
@@ -31,6 +31,9 @@ Les sources sont montées dans les conteneurs : un changement de code s'applique
 sans reconstruire. Une dépendance modifiée (`package.json`, `yarn.lock`,
 `pyproject.toml`, `uv.lock`, un `Dockerfile`) reconstruit les images, ce qui
 prend quelques minutes.
+
+Dernière mise en production : **v0.3.0** (17 septembre) — réunions,
+transcriptions et archives.
 
 ## Suivre un déploiement
 
@@ -56,8 +59,9 @@ ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging hack42-stagin
 | `~/deploiement/deployer.sh` | Récupère le code, configure, démarre ou met à jour, vérifie, prévient GitHub. Lancé par le timer systemd `hub-deploiement`. |
 | `~/deploiement/configurer.py` | Remplace `localhost` par les adresses publiques dans `~/hub`. Rejoué à chaque déploiement. |
 | `~/deploiement/comptes.sh` | Crée les comptes de l'équipe et de démo dans le Keycloak local du Hub, inutilisé tant que `suite.env` existe. |
-| `~/deploiement/suite.env` | Branche le Hub sur le Keycloak commun de la Suite (voir plus bas). |
+| `~/deploiement/suite.env` | Branche le Hub sur le Keycloak commun de la Suite, et active les transcriptions des réunions (voir plus bas). |
 | `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM 131 seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging et à ses bots. |
+| `~/hub/env.d/development/scribe.local` | Réglages du scribe des réunions, écrits par `configurer.py` (600). Sans eux, le scribe n'est pas lancé. |
 | `~/deploiement/etat/` | Commit et domaine déployés, marqueurs du premier déploiement. |
 | `~/hub` | Clone du fork, remis sur la cible à chaque passage : ne rien y modifier à la main. |
 
@@ -80,6 +84,7 @@ Sur la VM 132 `hack-suite-01`, dans `~/suite`. Voir aussi [[Developper]].
 | Docs v5.6.1 | https://docs.hack42-suite.duckdns.org | 8081 |
 | Meet v1.31.0 | https://meet.hack42-suite.duckdns.org | 8082 |
 | LiveKit v1.13.7 | https://livekit.hack42-suite.duckdns.org | 7880, média 7883/tcp et 7884/udp |
+| Agent de sous-titres de Meet (`meet-agents`) | aucune : il rejoint les appels | — |
 | Mon compte (`suitenumerique/accounts`, images `main`) | https://compte.hack42-suite.duckdns.org | 8084 |
 
 **Les deux Hub s'identifient par ce Keycloak.** Sur chaque VM du Hub,
@@ -126,7 +131,9 @@ docker compose logs -f meet-backend     # journaux d'un service
 Secrets, sur la VM 132 uniquement, en droits 600 :
 
 - `~/suite/.env` — mots de passe des bases, secrets de Docs, Meet, LiveKit, et
-  secrets de tous les clients Keycloak ;
+  secrets de tous les clients Keycloak ; pour chaque Hub (`LOCAL`, `STAGING`,
+  `PROD`), la clé LiveKit de son scribe (`LIVEKIT_HUB_<ENV>_SECRET`) et son
+  jeton serveur à serveur pour Docs (`DOCS_HUB_<ENV>_TOKEN`) ;
 - `~/suite/meet-applications.env` — identifiants et secrets des applications
   Meet `hub-staging`, `hub-prod`, `hub-local` ;
 - `~/suite-comptes.txt` — les comptes, même format que `~/hub-comptes.txt` ;
@@ -165,11 +172,62 @@ ssh greg@192.168.1.131 'python3 ~/deploiement/people-suite.py'
 Après un redémarrage de la VM 131, People se relance à la main :
 `cd ~/people && docker compose up -d --pull never app-dev frontend-dev celery-dev celery-beat-dev nginx maildev dimail`.
 
+## Réunions : sous-titres et transcriptions
+
+Depuis v0.3.0, une réunion lancée depuis le Hub a des sous-titres en direct, une
+transcription enregistrée dans Docs, une clôture automatique, une archive
+téléchargeable, et Ariane répond dans le chat de l'appel. Quatre pièces :
+
+| Pièce | Où | Rôle |
+|---|---|---|
+| **Kyutai STT** (`moshi-server`, modèle `stt-1b-en_fr`) | LXC 140, port 8089, service `kyutai-stt` | Transcrit l'audio en direct, en français et en anglais, sur le GPU. |
+| **Agent de sous-titres** (`meet-agents`) | VM 132, compose de la Suite | Rejoint un appel dès que quelqu'un active CC, envoie chaque voix à Kyutai et publie les sous-titres. |
+| **Scribe** (`meeting-scribe`, `src/scribe` du dépôt) | chaque VM du Hub, profil compose `transcript` | Suit les appels des réunions du Hub : signale qui est présent, relaie au Hub les sous-titres et le chat, publie les réponses d'Ariane. Apparaît dans l'appel comme l'agent « Ariane », sans tuile. |
+| **Backend du Hub** | chaque VM du Hub | Garde la réunion, crée le Doc de transcription au nom de l'organisateur, ferme une réunion vide passé sa fin prévue (Ariane l'inscrit dans le salon), prépare l'archive. |
+
+**Activer sur un Hub.** Ajouter à `~/deploiement/suite.env` (600) :
+
+- `SCRIBE_TOKEN` — jeton partagé entre le Hub et son scribe, généré sur la VM ;
+- `DOCS_S2S_TOKEN` — le `DOCS_HUB_<ENV>_TOKEN` de la VM 132 ;
+- `LIVEKIT_HUB_KEY` — `hub-staging` ou `hub-prod` ;
+- `LIVEKIT_HUB_SECRET` — le `LIVEKIT_HUB_<ENV>_SECRET` de la VM 132.
+
+`configurer.py` en tire les variables de Django (`MEETING_SCRIBE_TOKEN`,
+`DOCS_BASE_URL`, `DOCS_SERVER_TO_SERVER_API_TOKEN`) et `scribe.local`, puis
+`deployer.sh` lance le scribe. Sans ces quatre clés, le Hub marche, sans
+transcriptions. Actif sur le staging et la prod depuis le 17 septembre.
+
+**Côté Suite.** Meet a `ROOM_SUBTITLE_ENABLED=True` et l'agent `meet-agents`
+(`STT_PROVIDER=kyutai`). LiveKit a une clé par Hub (`hub-local`, `hub-staging`,
+`hub-prod`), révocable séparément. Docs accepte les jetons des trois Hub dans
+`DJANGO_SERVER_TO_SERVER_API_TOKENS`.
+
+**Archive.** Un membre du salon prouve son compte Matrix par un jeton OpenID :
+Synapse sert la ressource `openid` (`docker/matrix/synapse/homeserver.yaml`), et le
+Hub vérifie l'appartenance au salon par l'API d'administration de Synapse, avec le
+jeton d'Ariane. Les réunions créées avant v0.3.0 n'ont ni archive ni
+transcription.
+
+**Kyutai dans le LXC 140.** `moshi-server` 0.6.4, compilé avec CUDA 12.4 (pilote
+550). Configuration `/etc/kyutai/stt.toml`, clé `/etc/kyutai/api-key` (600),
+environ 3 Go de VRAM à côté d'Ollama. Le timer `kyutai-surveillance` le relance si
+le port ne répond plus ou si sa boucle de calcul meurt, au plus une fois toutes les
+10 minutes. Snapshot Proxmox `avant-kyutai`. Scripts et configuration de référence
+sur `marquis`, dans `/root/hack42-ollama/kyutai-*`.
+
+```bash
+ssh root@marquis
+pct exec 140 -- systemctl status kyutai-stt
+pct exec 140 -- journalctl -t kyutai-surveillance -n 20
+ssh greg@192.168.1.132 'cd ~/suite && docker compose logs --tail 50 meet-agents'
+ssh greg@192.168.1.131 'cd ~/hub && docker compose --profile transcript logs --tail 50 meeting-scribe'
+```
+
 ## Ollama des bots
 
 Les bots du staging et de la prod écrivent avec `mistral:7b`, servi par Ollama
-dans le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti). Les deux VM
-partagent ce GPU.
+dans le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM).
+Les deux VM partagent ce GPU, avec Kyutai STT (voir plus haut).
 
 **Quatre générations en parallèle.** Par défaut Ollama n'en traite qu'une : le
 flux continu d'une VM affamait l'autre. Réglé par
@@ -210,6 +268,9 @@ Appliqué sur la VM à chaque passage, jamais commité :
   le livre avec des mots de passe documentés.
 - **Keycloak local arrêté** quand `suite.env` existe : l'identification passe par
   le Keycloak commun.
+- **Traductions du backend compilées** : les `.mo` ne sont pas dans le dépôt.
+  Django est relancé quand un catalogue change.
+- **Scribe des réunions lancé** quand `scribe.local` existe.
 
 ## Pièges
 
@@ -238,3 +299,15 @@ Appliqué sur la VM à chaque passage, jamais commité :
 - **Les bots se taisent alors qu'Ollama « répond »** : `/api/tags` reste rapide
   même quand Ollama est bloqué, et son journal ne note une requête qu'une fois
   finie. Tester une génération (la sonde de surveillance le fait).
+- **Pas de sous-titres, « Error in _stt_pump » dans `meet-agents`** : l'adresse de
+  Kyutai doit être complète, `ws://192.168.1.128:8089/api/asr-streaming`.
+- **Kyutai « named symbol not found »** : la 2080 Ti n'a pas de noyaux bf16, d'où
+  `dtype_override = "f16"`. Les erreurs `send_loop` du journal ne concernent
+  qu'une connexion fermée.
+- **Docs répond 401 au jeton d'un Hub** : la variable s'appelle
+  `DJANGO_SERVER_TO_SERVER_API_TOKENS`, avec le préfixe `DJANGO_`.
+- **Modifier `deployer.sh` pendant qu'il tourne** casse le passage en cours :
+  prendre le verrou (`exec 9>~/deploiement/etat/verrou; flock 9`) et remplacer le
+  fichier par un `mv`.
+- **« Update branch » sur une PR** peut résoudre un conflit du CHANGELOG en
+  supprimant les entrées de la branche : `check-changelog` échoue alors.
