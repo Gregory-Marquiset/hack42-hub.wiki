@@ -295,6 +295,12 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
 
 ## Pièges rencontrés
 
+- **Ariane ne parle pas depuis un Hub local** : son service d'application
+  n'est pas configuré (`bots.local` absent) et son compte pointe sur
+  `localhost`, alors que le front local est branché sur le Matrix du staging.
+  Les messages d'Ariane que l'on voit alors viennent du **back du staging** :
+  tester ses messages sur le staging, après la PR.
+
 - **Django ne répond plus après une erreur d'import** : le rechargement
   automatique reste bloqué sur l'ancienne erreur. `docker compose restart app-dev`.
 - **`make lint-pylint` ne voit que les fichiers suivis par git** (comparaison avec
