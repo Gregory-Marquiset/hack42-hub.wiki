@@ -4,7 +4,7 @@ Les mêmes comptes de démonstration partout : les deux Hub, Docs et Meet.
 
 | | Adresse | Ce qui y tourne |
 |---|---|---|
-| **Hub prod** | https://hack42-hub.duckdns.org | la dernière version publiée (v0.5.0), la plus stable |
+| **Hub prod** | https://hack42-hub.duckdns.org | la dernière version publiée (v0.6.0), la plus stable |
 | **Hub staging** | https://hack42-staging.duckdns.org | le travail en cours de l'équipe, peut casser |
 | **Docs** | https://docs.hack42-suite.duckdns.org | l'éditeur de documents de La Suite |
 | **Meet** | https://meet.hack42-suite.duckdns.org | la visio de La Suite |
@@ -38,7 +38,8 @@ avec des noms, des postes et des administrations inventés.
 - **Parler à un bot dans un salon** : écrivez son prénom dans votre message, ou mentionnez-le. Il répond en quelques secondes.
 - **Écrire à un bot en privé** : ouvrez une nouvelle conversation, cherchez son nom, et écrivez-lui.
 - **Les fils** : les bots organisent des réunions, reportent des points, font des passations, en fil sous le message d'origine.
-- **La recherche** : Cmd+K ou Ctrl+K pour retrouver une conversation ou un message, anciens messages compris.
+- **La recherche** : Cmd+K ou Ctrl+K pour retrouver une conversation ou un message, anciens messages compris. Un résultat ouvre le message à sa place dans la conversation, ou dans son fil quand c'est une réponse.
+- **Les notifications** : réglez qui vous notifie, où et comment, depuis les réglages ; une conversation se met en sourdine depuis son menu.
 - **Ariane, l'assistante** : écrivez `@Ariane` suivi de votre question dans un salon. `@Ariane /aide` liste ses commandes (`/juriste`, `/avocat`, `/po`, `/pm`).
 - **Espaces et salons** : créez-en depuis le panneau de gauche, avec le « + ».
 - **Les documents d'un salon** : l'onglet **Documents** liste les fichiers
@@ -86,8 +87,10 @@ fenêtre de navigation privée.
    **Rejoindre la réunion**, qui ouvre l'appel sans quitter la page.
 3. Sur sa fiche, le « + » **ajoute des documents** depuis votre appareil (20 Mo
    au plus par fichier) : n'importe quel membre peut en ajouter tant que la
-   réunion n'est pas clôturée, et ils partent dans l'archive. L'organisateur peut
-   aussi ajouter un lien **Docs**.
+   réunion n'est pas clôturée, et ils partent dans l'archive. **Docs** ajoute le
+   lien d'un document existant, et **Nouveau document Docs** en crée un vide à
+   votre nom — pensez ensuite à le partager dans Docs, sinon les autres ne
+   l'ouvriront pas.
 4. Un quart d'heure avant l'heure, **l'icône des réunions** du salon porte une
    pastille ; elle devient verte quand la réunion est en cours.
 
