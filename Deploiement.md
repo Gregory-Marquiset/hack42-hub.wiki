@@ -10,8 +10,8 @@ concernent que notre installation.
 | **prod** | https://hack42-hub.duckdns.org | 130 `hack-prod-01` | le dernier tag `v*` |
 | **staging** | https://hack42-staging.duckdns.org | 131 `hack-staging-01` | la branche `main` |
 
-Chaque environnement expose aussi `auth.` (Keycloak), `matrix.` (Synapse) et
-`mas.` (MAS) devant son domaine.
+Chaque environnement expose aussi `auth.` (Keycloak), `matrix.` (Synapse),
+`mas.` (MAS) et `board.` (le tableau blanc des réunions) devant son domaine.
 
 ## Publier
 
@@ -32,8 +32,9 @@ sans reconstruire. Une dépendance modifiée (`package.json`, `yarn.lock`,
 `pyproject.toml`, `uv.lock`, un `Dockerfile`) reconstruit les images, ce qui
 prend quelques minutes.
 
-Dernière mise en production : **v0.3.0** (17 septembre) — réunions,
-transcriptions et archives.
+Dernière mise en production : **v0.4.0** (17 septembre) — messages privés
+d'Ariane, liens d'invitation, documents des réunions et des salons, tableau
+blanc dans l'archive.
 
 ## Suivre un déploiement
 
@@ -223,6 +224,60 @@ ssh greg@192.168.1.132 'cd ~/suite && docker compose logs --tail 50 meet-agents'
 ssh greg@192.168.1.131 'cd ~/hub && docker compose --profile transcript logs --tail 50 meeting-scribe'
 ```
 
+## Tableau blanc des réunions
+
+Depuis v0.4.0, la fenêtre de réunion ouvre un **Excalidraw** à côté de l'appel.
+La salle et la clé qui chiffre son dessin sont **dérivées de l'identifiant de la
+réunion** : chaque participant calcule les mêmes, sans rien stocker de plus. Qui
+peut rejoindre l'appel peut donc ouvrir son tableau.
+
+| Pièce | Où | Rôle |
+|---|---|---|
+| `excalidraw` | chaque VM du Hub, port 9814 | L'application, servie par nginx. Image maison (`docker/excalidraw`), construite à partir de l'image officielle. |
+| `excalidraw-room` | chaque VM du Hub, port 9815 | Le serveur de collaboration (Socket.IO). Il ne relaie que du chiffré. |
+| Caddy | `board.<domaine>` | `/socket.io/*` vers 9815, le reste vers 9814. Les ports ne sont ouverts qu'à caddy-01. |
+
+`configurer.py` écrit `MEETING_BOARD_BASE_URL=https://board.<domaine>` dans
+`common.local`, remplace l'adresse de collaboration gravée dans l'image
+(`WS_SERVER_URL`) et l'origine acceptée par le serveur (`CORS_ORIGIN`), puis
+`deployer.sh` construit et démarre `excalidraw`. Sans `MEETING_BOARD_BASE_URL`,
+le Hub affiche l'appel seul.
+
+**Trois correctifs sont appliqués à l'image**, chacun vérifié à la construction,
+qui échoue si une nouvelle version d'Excalidraw ne s'y prête plus :
+
+1. l'adresse du serveur de collaboration, gravée à la compilation ;
+2. la collaboration, qu'Excalidraw **désactive dans un cadre** — sans ça, chacun
+   dessine seul, sur le tableau que son navigateur a gardé de la fois d'avant ;
+3. le garde-fou « I'm not a pretzel! », qui remplace le tableau quand la page
+   qui l'ouvre a la même adresse que lui, ce qui arrive après un rechargement
+   dans le cadre. Son service worker est aussi remplacé par un script qui vide
+   son cache et se retire, sinon les navigateurs gardent l'ancienne version.
+
+**Dans l'archive.** À la clôture, le back attend `MEETING_BOARD_SAVE_DELAY`
+(15 s par défaut, le temps que les tableaux encore ouverts enregistrent leurs
+derniers traits), relit la scène chiffrée depuis `MEETING_BOARD_SCENES_URL` et
+la déchiffre : elle devient `tableau-blanc.excalidraw` dans le ZIP. Ce magasin
+de scènes est celui de l'image officielle d'Excalidraw (les scènes y sont
+chiffrées, mais c'est la seule pièce qui sorte de nos machines). Les images
+collées dans un tableau ne sont pas reprises.
+
+```bash
+curl -o /dev/null -w '%{http_code}\n' https://board.hack42-staging.duckdns.org/
+ssh greg@192.168.1.131 'cd ~/hub && docker compose logs --tail 30 excalidraw-room'
+```
+
+## Documents des réunions
+
+Un membre peut joindre des fichiers à une réunion tant qu'elle n'est pas
+clôturée (fiche de la réunion, bouton « + »). Le Hub les garde (table
+`MeetingAttachment`, fichiers dans son stockage S3/MinIO) et les met dans
+l'archive. Réglages : `MEETING_ATTACHMENT_MAX_BYTES` (20 Mo) et
+`MEETING_ATTACHMENTS_MAX` (30 par réunion). Comme l'ordre du jour, ils sont en
+clair côté serveur, même dans un salon chiffré : c'est ce qui permet l'archive.
+Les documents d'un **salon**, eux, passent par Matrix et restent chiffrés quand
+le salon l'est.
+
 ## Ollama des bots
 
 Les bots du staging et de la prod écrivent avec `mistral:7b`, servi par Ollama
@@ -311,3 +366,11 @@ Appliqué sur la VM à chaque passage, jamais commité :
   fichier par un `mv`.
 - **« Update branch » sur une PR** peut résoudre un conflit du CHANGELOG en
   supprimant les entrées de la branche : `check-changelog` échoue alors.
+- **Un tag posé juste après un passage du timer** attend le passage suivant :
+  la prod ne déploie pas plus vite que ses deux minutes.
+- **Le tableau blanc reste vide ou affiche « I'm not a pretzel! »** : le
+  navigateur sert l'ancienne image depuis le cache de son service worker.
+  Rechargement forcé, ou vider les données du site `board.<domaine>`.
+- **Pas de tableau dans l'archive** : le dessin n'a jamais été enregistré si la
+  collaboration ne démarre pas (voir les correctifs de l'image), et les réunions
+  clôturées avant v0.4.0 n'en ont pas.
