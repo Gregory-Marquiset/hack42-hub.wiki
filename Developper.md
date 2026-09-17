@@ -31,6 +31,8 @@ Pour brancher un Hub lancé en local sur la Suite :
 |---|---|
 | client `hub-local` | la connexion de Django au Keycloak commun |
 | application Meet `hub-local` (identifiant et secret) | créer des salles Meet |
+| jeton Docs `hub-local` (serveur à serveur) | enregistrer les transcriptions de réunion dans Docs |
+| clé LiveKit `hub-local` et son secret | lancer le scribe des réunions en local |
 | client `matrix-auth-local` | seulement pour garder un Matrix local sur le Keycloak commun |
 | script `hack42-matrix-staging.sh` | brancher le chat sur le Matrix du staging et ses bots |
 
@@ -67,10 +69,36 @@ OIDC_STORE_ACCESS_TOKEN=True
 MEET_API_URL=https://meet.hack42-suite.duckdns.org/external-api/v1.0
 MEET_APPLICATION_CLIENT_ID=<identifiant de l'application Meet hub-local>
 MEET_APPLICATION_CLIENT_SECRET=<secret de l'application Meet hub-local>
+# Transcriptions des réunions (facultatif)
+MEETING_SCRIBE_TOKEN=<un jeton au choix, le même que dans scribe.local>
+DOCS_BASE_URL=https://docs.hack42-suite.duckdns.org
+DOCS_SERVER_TO_SERVER_API_TOKEN=<jeton Docs hub-local>
 ```
 
 Puis relancer : `make run-matrix`, puis `make run`. Se connecter sur
 http://localhost:9800 avec son compte d'équipe.
+
+**Le scribe des réunions** (facultatif : sans lui, pas de transcription, de
+clôture automatique ni de participants dans les archives), dans
+`env.d/development/scribe.local` (ignoré par git) :
+
+```env
+LIVEKIT_URL=wss://livekit.hack42-suite.duckdns.org
+LIVEKIT_API_KEY=hub-local
+LIVEKIT_API_SECRET=<secret de la clé LiveKit hub-local>
+MEETING_SCRIBE_TOKEN=<le même jeton que dans common.local>
+```
+
+```bash
+docker compose --profile transcript up -d --build --no-deps meeting-scribe
+docker compose --profile transcript logs -f meeting-scribe
+```
+
+`--no-deps` n'est pas facultatif sous Windows : sans lui, compose recrée MinIO et
+le casse. Après un changement de `common.local`, relancer Django :
+`docker compose restart app-dev`. Les traductions du back ne sont pas dans le
+dépôt : `make back-i18n-compile` pour avoir les noms de fichiers et les textes en
+français.
 
 **Le chat**, au choix :
 
@@ -112,12 +140,13 @@ qu'autorisé cette adresse de retour.
 
 ## Créer une salle Meet (testé le 15/09, depuis un PC de dev)
 
-**Dans le Hub, c'est déjà fait** (branche `feat/temporary-meeting-channel`) : le
-front appelle `POST /api/v1.0/meetings/`, le back crée la salle avec les
-réglages `MEET_*` ci-dessus et renvoie `{url, slug}` ; le front range l'`url`
-dans l'état du salon Matrix (`io.lasuite.hub.meeting`). Sans ces réglages, la
-route répond 503. Ne pas fabriquer d'adresse Meet côté front : notre Meet refuse
-les salles qu'il n'a pas créées, et n'accepte que des noms `abc-defg-hij`.
+**Dans le Hub, c'est déjà fait** (dans `main` depuis v0.3.0) : le front appelle
+`POST /api/v1.0/meetings/` avec les détails de la réunion (voir plus bas), le back
+crée la salle avec les réglages `MEET_*` ci-dessus et renvoie `{url, slug}` ; le
+front range l'`url` dans l'état du salon Matrix (`io.lasuite.hub.meeting`). Sans
+ces réglages, la route répond 503. Ne pas fabriquer d'adresse Meet côté front :
+notre Meet refuse les salles qu'il n'a pas créées, et n'accepte que des noms
+`abc-defg-hij`.
 
 Ce que fait le back, en deux appels. Jamais depuis le navigateur : le secret de
 l'application ne doit pas en sortir.
@@ -151,9 +180,60 @@ Réponse `201` : `url` (le lien à mettre dans le salon), `slug`, `access_level`
 L'application peut aussi lister et relire les salles (`GET .../rooms/`), pas les
 modifier ni les supprimer.
 
+## Les réunions dans le code
+
+Deux endroits gardent une réunion :
+
+- **l'état du salon Matrix** (`io.lasuite.hub.meeting`, une clé d'état par salle
+  Meet) : ce que voient les membres, écrit par le client de l'organisateur ou par
+  Ariane (titre, début, durée prévue, documents, `endedAt`, `endedBy`) ;
+- **le back du Hub** (`core.models.Meeting` et ses tables) : ce dont le serveur a
+  besoin (salle LiveKit, fin prévue, ordre du jour, fichiers joints, fuseau du
+  navigateur, participants, sous-titres, chat de l'appel).
+
+| Route | Qui | Rôle |
+|---|---|---|
+| `POST /api/v1.0/meetings/` | utilisateur | crée la salle Meet et garde la réunion |
+| `PATCH /api/v1.0/meetings/<slug>/` | organisateur | titre, `extend_minutes` |
+| `POST /api/v1.0/meetings/<slug>/transcript/` | organisateur | ferme la réunion, crée le Doc de transcription (204 si rien n'a été dit) |
+| `POST /api/v1.0/meetings/<slug>/archive/` | organisateur, ou membre avec `openid_token` | ZIP de la réunion fermée |
+| `/api/v1.0/scribe/rooms/…` (`rooms`, `presence`, `segments`, `chat`, `replies`) | scribe, jeton `MEETING_SCRIBE_TOKEN` | suivi des appels |
+
+Le scribe (`src/scribe`) est un service à part : le SDK temps réel de LiveKit
+n'existe pas pour Alpine, l'image du back. Ses tests :
+
+```bash
+docker build --target test -t hub-scribe-test src/scribe && docker run --rm hub-scribe-test
+```
+
+Ils ne tournent pas encore dans la CI.
+
+**Ce qui ne marche pas en local avec le Matrix du staging** : le back local parle
+à `http://synapse:8008` (le Matrix local), pas à celui du staging. Donc :
+seul l'organisateur télécharge l'archive, et la clôture automatique ne s'inscrit
+pas dans le salon (le Doc de transcription est créé quand même). Tester ces deux
+points sur le staging.
+
 ## Appeler Docs
 
-Docs accepte les **jetons Keycloak des Hub** (`hub-staging`, `hub-prod`,
+**Au nom d'un utilisateur, depuis le serveur** (transcriptions) : le back envoie le
+jeton serveur à serveur de son environnement, et Docs crée le document pour
+l'utilisateur désigné par `sub` et `email` (le même Keycloak).
+
+```http
+POST https://docs.hack42-suite.duckdns.org/api/v1.0/documents/create-for-owner/
+Authorization: Bearer <jeton Docs du Hub>
+Content-Type: application/json
+
+{"title": "…", "content": "<markdown>", "sub": "…", "email": "…",
+ "send_notification_email": false}
+```
+
+Réponse `201` : `{"id": …}` ; le document s'ouvre sur `/docs/<id>/`. Un corps
+incomplet répond `400` : c'est aussi la façon de vérifier qu'un jeton est accepté
+(`401` sinon).
+
+**Avec le jeton de l'utilisateur connecté.** Docs accepte les **jetons Keycloak des Hub** (`hub-staging`, `hub-prod`,
 `hub-local`) : leur audience contient déjà `docs`. Le back du Hub envoie le jeton
 de l'utilisateur connecté, Docs le vérifie auprès de Keycloak.
 
@@ -185,5 +265,26 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
   l'utilisateur, **pas les contacts** : le poste et le service d'une fiche ne
   sont lisibles que connecté à People (`/api/v1.0/contacts/`). Le chantier 6
   devra passer par sa base ou par une évolution de People.
-- **Meet** tourne sans enregistrement, transcription ni résumé.
+- **Meet** a des sous-titres en direct (bouton CC, moteur Kyutai sur notre GPU),
+  mais pas d'enregistrement ni de résumé par son propre service : les
+  transcriptions du Hub passent par le scribe.
 - Aucun mail ne part : invitations et notifications par mail échouent.
+
+## Pièges rencontrés
+
+- **Django ne répond plus après une erreur d'import** : le rechargement
+  automatique reste bloqué sur l'ancienne erreur. `docker compose restart app-dev`.
+- **`make lint-pylint` ne voit que les fichiers suivis par git** (comparaison avec
+  `origin/main`) : un nouveau fichier jamais ajouté passe en local et échoue en CI.
+  Faire `git add` avant, ou lancer `pylint` sur les fichiers voulus.
+- **La CI compte la longueur des lignes du CHANGELOG en octets** : un emoji en
+  pèse 3 ou 4, la ligne doit rester sous 80 octets.
+- **codespell refuse des mots français** (« raison », etc.) dans le code et les
+  tests : reformuler, ou demander l'ajout du mot à la liste de la CI.
+- **jsdom n'a pas `File.text()`** : lire les fichiers avec `FileReader` dans le
+  front, sinon les tests échouent.
+- **Un test qui lit `Date.now()` au moment où le code lit l'événement** peut
+  tomber une milliseconde plus tard que le « maintenant » du code : figer les
+  dates avant l'appel.
+- **« Update branch » sur GitHub** peut résoudre un conflit du CHANGELOG en
+  supprimant les entrées de la branche : vérifier le CHANGELOG après coup.
