@@ -4,7 +4,7 @@ Les mêmes comptes de démonstration partout : les deux Hub, Docs et Meet.
 
 | | Adresse | Ce qui y tourne |
 |---|---|---|
-| **Hub prod** | https://hack42-hub.duckdns.org | la dernière version publiée (v0.4.0), la plus stable |
+| **Hub prod** | https://hack42-hub.duckdns.org | la dernière version publiée (v0.5.0), la plus stable |
 | **Hub staging** | https://hack42-staging.duckdns.org | le travail en cours de l'équipe, peut casser |
 | **Docs** | https://docs.hack42-suite.duckdns.org | l'éditeur de documents de La Suite |
 | **Meet** | https://meet.hack42-suite.duckdns.org | la visio de La Suite |
@@ -61,8 +61,9 @@ fenêtre de navigation privée.
 3. Dans l'appel, le bouton **CC** affiche les **sous-titres** en direct. Dans le
    chat de l'appel, écrivez `@Ariane résume` : elle répond à partir de ce qui a
    été dit et écrit depuis votre arrivée.
-   Le bouton **tableau blanc** ouvre un Excalidraw à côté de l'appel : tout le
-   monde dessine sur le même tableau, vierge à chaque nouvelle réunion.
+   Le bouton **tableau blanc** ouvre un Excalidraw à côté de l'appel, **pour
+   tous les participants à la fois** : vous dessinez sur le même tableau,
+   chacun sous son nom, et il est vierge à chaque nouvelle réunion.
    Le bouton **inviter** affiche le lien de l'appel, à donner à quelqu'un qui
    n'est pas dans le salon ; il s'affiche déjà à la création d'un appel.
 4. **Clôturez** : la fenêtre se ferme chez tout le monde, et la **transcription**
@@ -80,7 +81,9 @@ fenêtre de navigation privée.
 1. **Nouvelle réunion**, choisissez une date et une heure, puis **Programmer** :
    vous arrivez sur sa fiche, avec son lien d'invitation.
 2. **Ariane vous écrit en privé** — à vous et à chaque membre du salon — quand la
-   réunion est programmée, quand elle démarre et quand elle se clôture.
+   réunion est programmée, quand elle démarre et quand elle se clôture. Son
+   message nomme le salon et son espace ; celui du démarrage porte un bouton
+   **Rejoindre la réunion**, qui ouvre l'appel sans quitter la page.
 3. Sur sa fiche, le « + » **ajoute des documents** depuis votre appareil (20 Mo
    au plus par fichier) : n'importe quel membre peut en ajouter tant que la
    réunion n'est pas clôturée, et ils partent dans l'archive. L'organisateur peut
