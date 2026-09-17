@@ -14,14 +14,14 @@ reviennent par PR.
 
 | | Adresse | Version |
 |---|---|---|
-| **prod** | https://hack42-hub.duckdns.org | **v0.4.0** |
+| **prod** | https://hack42-hub.duckdns.org | **v0.5.0** |
 | **staging** | https://hack42-staging.duckdns.org | `main`, en avance sur la prod |
 
 Autour du Hub, sur nos serveurs : Keycloak commun, Docs, Meet, People et Mon
 compte (voir [[Developper]]), les bots de démonstration, et le GPU qui fait
 tourner les bots et les sous-titres des réunions.
 
-**Dans la prod (v0.4.0)** :
+**Dans la prod (v0.5.0)** :
 
 - recherche des conversations et des messages, historique compris ;
 - Ariane, l'assistant (`@Ariane`), dans les salons et dans le chat des appels ;
@@ -32,14 +32,18 @@ tourner les bots et les sous-titres des réunions.
 - sous-titres en direct, transcription enregistrée dans Docs à la clôture,
   clôture automatique d'une réunion terminée et vide, archive téléchargeable par
   les membres (ordre du jour, participants, documents, transcription, chat) ;
-- tableau blanc partagé à côté de l'appel, repris dans l'archive ;
+- tableau blanc partagé à côté de l'appel : il s'ouvre pour tous les
+  participants à la fois, chacun y dessine sous son nom, il repart vierge à
+  chaque réunion et se retrouve dans l'archive ;
 - Ariane prévient chaque membre en message privé quand une réunion est
-  programmée, démarre et se clôture ; l'icône des réunions signale une réunion
+  programmée, démarre et se clôture — avec le salon, son espace, et un bouton
+  qui ouvre l'appel dans le Hub ; l'icône des réunions signale une réunion
   imminente ou en cours ;
 - lien d'invitation d'un appel, pour des personnes extérieures au salon ;
 - fiche d'une réunion à venir : ordre du jour, documents, ajout de fichiers ;
 - documents d'un salon, partagés depuis l'appareil, chiffrés dans le navigateur
   quand le salon l'est ;
+- adresses web cliquables dans les messages ;
 - chiffrement de bout en bout des conversations, étiquettes de métier
   facultatives sur les profils.
 
