@@ -78,6 +78,12 @@ DOCS_SERVER_TO_SERVER_API_TOKEN=<jeton Docs hub-local>
 Puis relancer : `make run-matrix`, puis `make run`. Se connecter sur
 http://localhost:9800 avec son compte d'équipe.
 
+**Le tableau blanc des réunions** part avec `make run` : `excalidraw` sur
+http://localhost:9814 et son serveur de collaboration sur 9815, réglés par
+`MEETING_BOARD_BASE_URL` et `MEETING_BOARD_SCENES_URL` (déjà dans
+`env.d/development/common`). Après un changement de `docker/excalidraw` :
+`docker compose up -d --build excalidraw`.
+
 **Le scribe des réunions** (facultatif : sans lui, pas de transcription, de
 clôture automatique ni de participants dans les archives), dans
 `env.d/development/scribe.local` (ignoré par git) :
@@ -196,8 +202,23 @@ Deux endroits gardent une réunion :
 | `POST /api/v1.0/meetings/` | utilisateur | crée la salle Meet et garde la réunion |
 | `PATCH /api/v1.0/meetings/<slug>/` | organisateur | titre, `extend_minutes` |
 | `POST /api/v1.0/meetings/<slug>/transcript/` | organisateur | ferme la réunion, crée le Doc de transcription (204 si rien n'a été dit) |
-| `POST /api/v1.0/meetings/<slug>/archive/` | organisateur, ou membre avec `openid_token` | ZIP de la réunion fermée |
+| `POST /api/v1.0/meetings/<slug>/archive/` | organisateur, ou membre avec `openid_token` | ZIP de la réunion fermée (avec le tableau blanc et les documents) |
+| `POST /api/v1.0/meetings/<slug>/documents/` | organisateur, ou membre avec `openid_token` | ordre du jour et documents gardés par le Hub |
+| `POST /api/v1.0/meetings/<slug>/attachments/` | idem, en multipart | ajoute un fichier à une réunion non clôturée |
+| `POST /api/v1.0/meetings/<slug>/attachments/<id>/` | idem | télécharge un de ces fichiers |
 | `/api/v1.0/scribe/rooms/…` (`rooms`, `presence`, `segments`, `chat`, `replies`) | scribe, jeton `MEETING_SCRIBE_TOKEN` | suivi des appels |
+
+Trois autres morceaux :
+
+- `core/meeting_notifications.py` — les messages privés d'Ariane (programmée,
+  démarrée, clôturée), un salon privé par membre, chaque message envoyé une
+  seule fois. Coupés dans les tests (`MEETING_NOTIFICATIONS_ENABLED`).
+- `core/boards.py` — la salle et la clé du tableau blanc, dérivées du `slug`
+  exactement comme `meetingBoard.ts` côté front, et la lecture de la scène
+  chiffrée pour l'archive.
+- `features/drivers/implementations/matrixRoomFiles.ts` et
+  `matrixAttachments.ts` — les documents d'un salon : messages `m.file`,
+  chiffrement des pièces jointes (v2, AES-CTR) dans un salon chiffré.
 
 Le scribe (`src/scribe`) est un service à part : le SDK temps réel de LiveKit
 n'existe pas pour Alpine, l'image du back. Ses tests :
@@ -269,6 +290,8 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
   mais pas d'enregistrement ni de résumé par son propre service : les
   transcriptions du Hub passent par le scribe.
 - Aucun mail ne part : invitations et notifications par mail échouent.
+- **Le tableau blanc** garde ses dessins chez Excalidraw (chiffrés) le temps de
+  la collaboration : héberger ce magasin de scènes reste à faire.
 
 ## Pièges rencontrés
 
@@ -281,6 +304,10 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
   pèse 3 ou 4, la ligne doit rester sous 80 octets.
 - **codespell refuse des mots français** (« raison », etc.) dans le code et les
   tests : reformuler, ou demander l'ajout du mot à la liste de la CI.
+- **Excalidraw coupe la collaboration dans un cadre** et affiche « I'm not a
+  pretzel! » quand la page qui l'ouvre a la même adresse que lui : l'image
+  `docker/excalidraw` corrige les deux et remplace son service worker, sinon le
+  navigateur garde l'ancienne version en cache.
 - **jsdom n'a pas `File.text()`** : lire les fichiers avec `FileReader` dans le
   front, sinon les tests échouent.
 - **Un test qui lit `Date.now()` au moment où le code lit l'événement** peut
