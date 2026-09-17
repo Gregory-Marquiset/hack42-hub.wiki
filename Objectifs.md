@@ -7,7 +7,7 @@ On part du **Hub** de La Suite (`suitenumerique/hub`, « meet + chat ») et on l
 
 Neuf chantiers. Pour chacun: ce qui existe déjà dans le Hub, ce qu'on construit, et le piège à connaître.
 
-## Où on en est (17 septembre, prod en v0.4.0)
+## Où on en est (17 septembre, prod en v0.5.0)
 
 | Chantier | État |
 |---|---|
@@ -80,7 +80,9 @@ passé son heure de fin. Sous-titres en direct, transcription enregistrée dans
 Docs, Ariane dans le chat de l'appel, archive ZIP téléchargeable par les membres.
 Depuis v0.4.0 : messages privés d'Ariane aux membres, indicateur sur l'icône,
 lien d'invitation pour l'extérieur, fiche d'une réunion à venir avec ses
-documents, et tableau blanc Excalidraw partagé, repris dans l'archive.
+documents, et tableau blanc Excalidraw repris dans l'archive. Depuis v0.5.0 :
+le tableau s'ouvre pour tous les participants à la fois et porte leurs noms,
+Ariane nomme l'espace et son message offre un bouton qui rejoint l'appel.
 La réunion est portée par l'état du salon (`io.lasuite.hub.meeting`) plutôt que
 par un salon temporaire : le fil de discussion reste celui du salon.
 
