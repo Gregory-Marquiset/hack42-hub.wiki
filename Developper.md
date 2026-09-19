@@ -5,15 +5,13 @@ chez nous, sur la VM 132, derrière une connexion obligatoire.
 
 | Service | Adresse | À quoi il sert |
 |---|---|---|
-| Keycloak commun | https://auth.hack42-suite.duckdns.org | un seul compte pour le Hub, Docs et Meet (realm `lasuite`) |
-| Docs | https://docs.hack42-suite.duckdns.org | éditeur collaboratif, API externe |
-| Meet | https://meet.hack42-suite.duckdns.org | visio, API externe pour créer des salles |
-| LiveKit | `livekit.hack42-suite.duckdns.org` | l'audio et la vidéo de Meet, rien à faire |
-| People | https://people.hack42-suite.duckdns.org | l'annuaire : 1036 fiches, une organisation (DINUM) |
-| Mon compte | https://compte.hack42-suite.duckdns.org | fournisseur d'identité de La Suite, base du chantier 10 |
+| Keycloak commun | https://auth.gmarquis-hub-suite.duckdns.org | un seul compte pour le Hub, Docs et Meet (realm `lasuite`) |
+| Docs | https://docs.gmarquis-hub-suite.duckdns.org | éditeur collaboratif, API externe |
+| Meet | https://meet.gmarquis-hub-suite.duckdns.org | visio, API externe pour créer des salles |
+| LiveKit | `livekit.gmarquis-hub-suite.duckdns.org` | l'audio et la vidéo de Meet, rien à faire |
 
-Le Hub staging, le Hub prod et People s'identifient déjà par ce Keycloak. Les
-consoles d'administration sont ouvertes pendant le hackathon (voir
+Les trois Hub (hackathon, staging, prod) s'identifient par ce Keycloak. La
+console d'administration de Keycloak n'est joignable que depuis le LAN (voir
 [[Deploiement]]) ; les accès se demandent à Greg.
 
 ## Les comptes
@@ -55,23 +53,23 @@ selon le système, et sous Windows un `docker compose up` casse MinIO et le fron
 **Django**, dans `env.d/development/common.local` (ignoré par git) :
 
 ```env
-OIDC_OP_AUTHORIZATION_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/auth
-OIDC_OP_TOKEN_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/token
-OIDC_OP_JWKS_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/certs
-OIDC_OP_USER_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/userinfo
-OIDC_OP_INTROSPECTION_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/token/introspect
-OIDC_OP_LOGOUT_ENDPOINT=https://auth.hack42-suite.duckdns.org/realms/lasuite/protocol/openid-connect/logout
+OIDC_OP_AUTHORIZATION_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/auth
+OIDC_OP_TOKEN_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/token
+OIDC_OP_JWKS_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/certs
+OIDC_OP_USER_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/userinfo
+OIDC_OP_INTROSPECTION_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/token/introspect
+OIDC_OP_LOGOUT_ENDPOINT=https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite/protocol/openid-connect/logout
 OIDC_RP_CLIENT_ID=hub-local
 OIDC_RP_CLIENT_SECRET=<secret du client hub-local>
-OIDC_REDIRECT_ALLOWED_HOSTS="localhost:9800,auth.hack42-suite.duckdns.org"
+OIDC_REDIRECT_ALLOWED_HOSTS="localhost:9800,auth.gmarquis-hub-suite.duckdns.org"
 OIDC_STORE_ACCESS_TOKEN=True
 # Salles Meet créées par le back du Hub (bouton caméra d'une conversation)
-MEET_API_URL=https://meet.hack42-suite.duckdns.org/external-api/v1.0
+MEET_API_URL=https://meet.gmarquis-hub-suite.duckdns.org/external-api/v1.0
 MEET_APPLICATION_CLIENT_ID=<identifiant de l'application Meet hub-local>
 MEET_APPLICATION_CLIENT_SECRET=<secret de l'application Meet hub-local>
 # Transcriptions des réunions (facultatif)
 MEETING_SCRIBE_TOKEN=<un jeton au choix, le même que dans scribe.local>
-DOCS_BASE_URL=https://docs.hack42-suite.duckdns.org
+DOCS_BASE_URL=https://docs.gmarquis-hub-suite.duckdns.org
 DOCS_SERVER_TO_SERVER_API_TOKEN=<jeton Docs hub-local>
 ```
 
@@ -89,7 +87,7 @@ clôture automatique ni de participants dans les archives), dans
 `env.d/development/scribe.local` (ignoré par git) :
 
 ```env
-LIVEKIT_URL=wss://livekit.hack42-suite.duckdns.org
+LIVEKIT_URL=wss://livekit.gmarquis-hub-suite.duckdns.org
 LIVEKIT_API_KEY=hub-local
 LIVEKIT_API_SECRET=<secret de la clé LiveKit hub-local>
 MEETING_SCRIBE_TOKEN=<le même jeton que dans common.local>
@@ -119,7 +117,7 @@ français.
 - **Matrix local, vide** : dans `docker/matrix/mas/config.yaml`, bloc
   `upstream_oauth2`, remplacer `http://localhost:9803/realms/hub` et
   `http://nginx:9803/realms/hub` par
-  `https://auth.hack42-suite.duckdns.org/realms/lasuite`, mettre
+  `https://auth.gmarquis-hub-suite.duckdns.org/realms/lasuite`, mettre
   `client_id: matrix-auth-local` et son `client_secret`, puis
   `docker compose -f compose.yml -f compose.matrix.yml restart mas` (MAS ne lit
   sa config qu'au démarrage). Ce fichier est suivi par git :
@@ -160,7 +158,7 @@ l'application ne doit pas en sortir.
 **1. Un jeton au nom d'un utilisateur**, désigné par son mail :
 
 ```http
-POST https://meet.hack42-suite.duckdns.org/external-api/v1.0/application/token/
+POST https://meet.gmarquis-hub-suite.duckdns.org/external-api/v1.0/application/token/
 Content-Type: application/json
 
 {"client_id": "<identifiant>", "client_secret": "<secret>",
@@ -175,7 +173,7 @@ première connexion.
 **2. La salle :**
 
 ```http
-POST https://meet.hack42-suite.duckdns.org/external-api/v1.0/rooms/
+POST https://meet.gmarquis-hub-suite.duckdns.org/external-api/v1.0/rooms/
 Authorization: Bearer <access_token>
 Content-Type: application/json
 
@@ -242,7 +240,7 @@ jeton serveur à serveur de son environnement, et Docs crée le document pour
 l'utilisateur désigné par `sub` et `email` (le même Keycloak).
 
 ```http
-POST https://docs.hack42-suite.duckdns.org/api/v1.0/documents/create-for-owner/
+POST https://docs.gmarquis-hub-suite.duckdns.org/api/v1.0/documents/create-for-owner/
 Authorization: Bearer <jeton Docs du Hub>
 Content-Type: application/json
 
@@ -259,7 +257,7 @@ incomplet répond `400` : c'est aussi la façon de vérifier qu'un jeton est acc
 de l'utilisateur connecté, Docs le vérifie auprès de Keycloak.
 
 ```http
-GET https://docs.hack42-suite.duckdns.org/external_api/v1.0/documents/
+GET https://docs.gmarquis-hub-suite.duckdns.org/external_api/v1.0/documents/
 Authorization: Bearer <jeton Keycloak de l'utilisateur>
 ```
 
@@ -281,11 +279,10 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
 
 ## Ce qui n'est pas là
 
-- **People** est branché sur le Keycloak commun, mais son API serveur
-  (`/resource-server/v1.0/`) n'expose que les équipes et le profil de
-  l'utilisateur, **pas les contacts** : le poste et le service d'une fiche ne
-  sont lisibles que connecté à People (`/api/v1.0/contacts/`). Le chantier 6
-  devra passer par sa base ou par une évolution de People.
+- **People** (l'annuaire) a été retiré le 19 septembre. Pendant le hackathon,
+  son API serveur (`/resource-server/v1.0/`) n'exposait que les équipes et le
+  profil de l'utilisateur, **pas les contacts** : le chantier 6 devra passer par
+  sa base ou par une évolution de People.
 - **Meet** a des sous-titres en direct (bouton CC, moteur Kyutai sur notre GPU),
   mais pas d'enregistrement ni de résumé par son propre service : les
   transcriptions du Hub passent par le scribe.

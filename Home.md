@@ -1,30 +1,31 @@
 # hack42-hub
 
-Wiki de l'équipe hack42 pour le Challenge La Suite Numérique x 42 (Oléron,
-14–18 septembre 2026) : matorgue, michen, aykrifa, lnunez, gmarquis, cdutel.
+Wiki de l'équipe hack42 : matorgue, michen, aykrifa, lnunez, gmarquis, cdutel.
+**Lauréate du Challenge La Suite Numérique x 42** (Oléron, 14–18 septembre 2026).
 
 On part du Hub de La Suite, `suitenumerique/hub`. Le dépôt ne contient que son
 code. Tout ce qui ne concerne que nous, documentation et déploiement, est ici
 ou sur nos serveurs.
 
-**Les branches du hackathon partent directement du `main` du fork**, et y
-reviennent par PR.
+**Les branches partent du `main` du fork**, et y reviennent par PR.
 
-## Où en est-on (17 septembre)
+## Les environnements (depuis le 19 septembre)
 
 | | Adresse | Version |
 |---|---|---|
-| **prod** | https://hack42-hub.duckdns.org | **v0.6.0** |
-| **staging** | https://hack42-staging.duckdns.org | `main`, en avance sur la prod |
+| **vitrine** | https://hack42-le-hub.duckdns.org | présentation du projet, lien vers la démo |
+| **hackathon** | https://hub.hack42-le-hub.duckdns.org | la version présentée au jury (branche `hackathon`), avec ses données de démo |
+| **staging** | https://gmarquis-hub-staging.duckdns.org | `main`, vide |
+| **prod** | https://gmarquis-hub-prod.duckdns.org | le dernier tag `v*`, vide |
 
-Autour du Hub, sur nos serveurs : Keycloak commun, Docs, Meet, People et Mon
-compte (voir [[Developper]]), les bots de démonstration, et le GPU qui fait
-tourner les bots et les sous-titres des réunions.
+Autour des Hub, sur nos serveurs : la Suite (Keycloak commun, Docs, Meet et
+LiveKit, sur https://gmarquis-hub-suite.duckdns.org), et le GPU qui calcule les
+sous-titres des réunions. Les bots de simulation du hackathon sont arrêtés.
 
-**Dans la prod (v0.6.0)** :
+**Dans la version du hackathon** :
 
 - recherche des conversations et des messages, historique compris ;
-- Ariane, l'assistant (`@Ariane`), dans les salons et dans le chat des appels ;
+- Ariane, l'assistante (`@Ariane`), dans les salons et dans le chat des appels ;
 - espaces et salons créés depuis le panneau de gauche, photos de profil ;
 - présence en temps réel et disponibilité ;
 - réunions depuis une conversation : fenêtre d'appel dans le Hub, réductible,
@@ -52,13 +53,10 @@ tourner les bots et les sous-titres des réunions.
 - chiffrement de bout en bout des conversations, étiquettes de métier
   facultatives sur les profils.
 
-**Le staging** est en avance sur la prod dès qu'une PR est fusionnée : c'est là
-qu'on essaie avant de poser un tag.
-
 ## Les pages
 
-- [[Objectifs]] — ce qu'on veut construire pendant le challenge
+- [[Objectifs]] — ce qu'on voulait construire pendant le challenge, et où on en est
 - [[Tester]] — les adresses et les comptes de démonstration, pour essayer le Hub
 - [[Developper]] — brancher son Hub sur Docs, Meet et le Keycloak commun, et
   travailler sur les réunions
-- [[Deploiement]] — staging, prod et la Suite : publier, suivre, dépanner
+- [[Deploiement]] — les trois environnements et la Suite : publier, suivre, dépanner

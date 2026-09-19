@@ -3,25 +3,36 @@
 Les scripts de déploiement vivent sur les VM, hors du dépôt : ils ne
 concernent que notre installation.
 
-## Les deux environnements
+## Les trois environnements
+
+Depuis le 19 septembre 2026, après le hackathon :
 
 | | Adresse | VM | Suit |
 |---|---|---|---|
-| **prod** | https://hack42-hub.duckdns.org | 130 `hack-prod-01` | le dernier tag `v*` |
-| **staging** | https://hack42-staging.duckdns.org | 131 `hack-staging-01` | la branche `main` |
+| **hackathon** | https://hub.hack42-le-hub.duckdns.org | 130 `hack-prod-01` | la branche `hackathon`, figée |
+| **staging** | https://gmarquis-hub-staging.duckdns.org | 131 `hack-staging-01` | la branche `main` |
+| **prod** | https://gmarquis-hub-prod.duckdns.org | 133 `hub-prod-01` | le dernier tag `v*` |
 
-Chaque environnement expose aussi `auth.` (Keycloak), `matrix.` (Synapse),
-`mas.` (MAS) et `board.` (le tableau blanc des réunions) devant son domaine.
+Chaque Hub expose aussi `matrix.` (Synapse), `mas.` (MAS) et `board.` (le
+tableau blanc des réunions) devant son adresse.
+
+- **hackathon** est la version présentée au jury, avec ses données de
+  démonstration (espaces, salons, documents, réunions passées). Sa vitrine, un
+  site statique, est à la racine : https://hack42-le-hub.duckdns.org. Son nom de
+  serveur Matrix reste `hack42-hub.duckdns.org` : il est gravé dans chaque
+  identifiant de ses données (`@login:hack42-hub.duckdns.org`), seule l'adresse
+  publique a changé.
+- **staging** et **prod** sont repartis vides le 19 septembre : pas de bots, pas
+  de données de démo.
 
 ## Publier
 
-Les branches du hackathon partent directement du `main` du fork et y reviennent
-par PR : pas de branche intermédiaire, pas de base `upstream/main`.
-
 ```bash
 git push origin main                      # staging, dans les 2 minutes
-git tag v0.6.0 && git push origin v0.6.0  # prod, dans les 2 minutes
+git tag v0.7.0 && git push origin v0.7.0  # prod, dans les 2 minutes
 ```
+
+La branche `hackathon` ne bouge que pour la vitrine (par PR vers `hackathon`).
 
 Chaque VM interroge le fork toutes les deux minutes et se met à jour seule.
 Pas de runner GitHub : le fork est public, et un runner auto-hébergé y
@@ -31,10 +42,6 @@ Les sources sont montées dans les conteneurs : un changement de code s'applique
 sans reconstruire. Une dépendance modifiée (`package.json`, `yarn.lock`,
 `pyproject.toml`, `uv.lock`, un `Dockerfile`) reconstruit les images, ce qui
 prend quelques minutes.
-
-Dernière mise en production : **v0.6.0** (17 septembre) — panneau de gauche
-remanié, réglages des notifications, documents Docs des réunions, saut vers un
-message corrigé.
 
 Un tag posé juste après un passage du timer attend le passage suivant : la
 prod ne déploie pas plus vite que ses deux minutes.
@@ -46,15 +53,21 @@ déployé sur chaque environnement, son état et un lien vers le site. Le détai
 
 ```bash
 ssh greg@192.168.1.131 journalctl -u hub-deploiement -f   # staging
-ssh greg@192.168.1.130 journalctl -u hub-deploiement -f   # prod
+ssh greg@192.168.1.133 journalctl -u hub-deploiement -f   # prod
+ssh greg@192.168.1.130 journalctl -u hub-deploiement -f   # hackathon
 ```
 
 Un déploiement dont la vérification échoue n'est pas marqué comme fait : le
 passage suivant réessaie. Pour forcer un redéploiement du même commit :
 
 ```bash
-ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging hack42-staging.duckdns.org'
+ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging gmarquis-hub-staging.duckdns.org'
+ssh greg@192.168.1.130 'FORCER=1 ~/deploiement/deployer.sh hackathon hub.hack42-le-hub.duckdns.org hack42-hub.duckdns.org'
 ```
+
+Le troisième argument est le nom du serveur Matrix, quand il diffère de
+l'adresse publique. `deployer.sh` refuse de changer le nom du serveur d'une
+installation existante : il faudrait une base Matrix neuve.
 
 ## Sur chaque VM
 
@@ -62,65 +75,62 @@ ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging hack42-stagin
 |---|---|
 | `~/deploiement/deployer.sh` | Récupère le code, configure, démarre ou met à jour, vérifie, prévient GitHub. Lancé par le timer systemd `hub-deploiement`. |
 | `~/deploiement/configurer.py` | Remplace `localhost` par les adresses publiques dans `~/hub`. Rejoué à chaque déploiement. |
-| `~/deploiement/comptes.sh` | Crée les comptes de l'équipe et de démo dans le Keycloak local du Hub, inutilisé tant que `suite.env` existe. |
 | `~/deploiement/suite.env` | Branche le Hub sur le Keycloak commun de la Suite, et active les transcriptions des réunions (voir plus bas). |
-| `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM 131 seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging et à ses bots. |
+| `~/deploiement/bots.env` | Secrets de l'assistant Ariane : jetons du service d'application, jeton d'administration Matrix du compte `veilleur`, clé Albert. |
+| `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM 131 seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging. |
+| `~/deploiement/comptes.sh` | Crée des comptes dans le Keycloak local du Hub ; inutilisé tant que `suite.env` existe. |
 | `~/hub/env.d/development/scribe.local` | Réglages du scribe des réunions, écrits par `configurer.py` (600). Sans eux, le scribe n'est pas lancé. |
-| `~/deploiement/etat/` | Commit et domaine déployés, marqueurs du premier déploiement. |
+| `~/deploiement/etat/` | Commit déployé, nom du serveur Matrix, marqueurs du premier déploiement. |
 | `~/hub` | Clone du fork, remis sur la cible à chaque passage : ne rien y modifier à la main. |
+| `~/vitrine` | VM 130 seulement : le site statique de la vitrine, servi sur le port 9820. |
 
 Secrets, hors dépôt, en droits 600 :
 
-- `~/hub-comptes.txt` — logins et mots de passe des comptes, lus par `comptes.sh` ;
 - `~/hub-identifiants.txt` — mots de passe générés pour remplacer ceux de la
-  stack de dev (Keycloak `hub`, superutilisateur Django) ;
+  stack de dev (superutilisateur Django) ;
 - `~/hub-github-token` — jeton GitHub à grain fin, limité au dépôt et à la
   permission *Deployments*. Sans lui, le déploiement marche mais n'apparaît pas
   sur GitHub. Il expire vers le 14 octobre.
 
-## La Suite : Keycloak commun, Docs, Meet et Mon compte
+**Repartir de zéro.** `remise_a_zero.sh` (copie de référence sur marquis, dans
+`/root/hack42-deploiement`) vide une VM du Hub : conteneurs, volumes, données
+Matrix et fichiers de l'état. Le déploiement suivant refait tout, bootstrap
+compris. Le compte `veilleur` d'Ariane se recrée ensuite avec `mas-cli` (voir
+[[Developper]]).
 
-Sur la VM 132 `hack-suite-01`, dans `~/suite`. Voir aussi [[Developper]].
+## La Suite : Keycloak commun, Docs et Meet
+
+Sur la VM 132 `hack-suite-01`, dans `~/suite`, partagée par les trois Hub. Voir
+aussi [[Developper]].
 
 | Service | Adresse | Port sur la VM |
 |---|---|---|
-| Keycloak commun (realm `lasuite`) | https://auth.hack42-suite.duckdns.org | 8080 |
-| Docs v5.6.1 | https://docs.hack42-suite.duckdns.org | 8081 |
-| Meet v1.31.0 | https://meet.hack42-suite.duckdns.org | 8082 |
-| LiveKit v1.13.7 | https://livekit.hack42-suite.duckdns.org | 7880, média 7883/tcp et 7884/udp |
+| Keycloak commun (realm `lasuite`) | https://auth.gmarquis-hub-suite.duckdns.org | 8080 |
+| Docs v5.6.1 | https://docs.gmarquis-hub-suite.duckdns.org | 8081 |
+| Meet v1.31.0 | https://meet.gmarquis-hub-suite.duckdns.org | 8082 |
+| LiveKit v1.13.7 | https://livekit.gmarquis-hub-suite.duckdns.org | 7880, média 7883/tcp et 7884/udp |
 | Agent de sous-titres de Meet (`meet-agents`) | aucune : il rejoint les appels | — |
-| Mon compte (`suitenumerique/accounts`, images `main`) | https://compte.hack42-suite.duckdns.org | 8084 |
 
-**Les deux Hub s'identifient par ce Keycloak.** Sur chaque VM du Hub,
-`~/deploiement/suite.env` (droits 600) porte le domaine de la Suite et les
-secrets des clients `hub-<env>` et `matrix-auth-<env>`. `configurer.py` le lit :
-Django et MAS pointent alors sur le realm `lasuite`. Tant que ce fichier existe,
-`deployer.sh` arrête le Keycloak local du Hub après chaque démarrage et vérifie le
-realm `lasuite` à sa place ; `auth.hack42-hub` et `auth.hack42-staging` renvoient
-vers `auth.hack42-suite`. Sans ce fichier, le Hub reprend son Keycloak local.
+People et Mon compte ont été retirés le 19 septembre.
+
+**Les trois Hub s'identifient par ce Keycloak**, chacun avec ses clients
+`hub-<env>` et `matrix-auth-<env>` (`hackathon`, `staging`, `prod`, et `local`
+pour les postes de dev). Sur chaque VM du Hub, `~/deploiement/suite.env` (600)
+porte le domaine de la Suite et les secrets de ses deux clients ;
+`configurer.py` le lit, et Django et MAS pointent alors sur le realm `lasuite`.
+Tant que ce fichier existe, `deployer.sh` arrête le Keycloak local du Hub.
+
+Les e-mails des comptes restent en `@hack42-suite.duckdns.org` : ce ne sont que
+des identifiants, et la recherche d'utilisateurs du Hub compare les domaines
+d'e-mail. Ne pas relancer `meet-applications.sh` sans y penser : il restreint les
+applications Meet au domaine de la Suite.
 
 **Accès.** Chaque application demande une connexion. Pas d'inscription libre,
-verrou d'un quart d'heure après dix échecs. Pour aller vite pendant le hackathon,
-**les consoles d'administration sont ouvertes sur Internet**, derrière leur propre
-connexion :
-
-- Keycloak : https://auth.hack42-suite.duckdns.org/admin/lasuite/console/, avec
-  son compte d'équipe (les six comptes de l'équipe ont le rôle `realm-admin` du
-  realm `lasuite`, pas les comptes de démo) ; le realm `master` garde son compte
-  `admin` ;
-- `/admin` de Docs, Meet, People et Mon compte : super-utilisateur
-  `admin@hack42-suite.duckdns.org` dans chacun ;
-- `/admin` des deux Hub : super-utilisateur Django de chaque environnement.
-
-Les mots de passe d'administration ne sont pas ici : demander à Greg. À refermer
-à la fin du hackathon.
-
-**Mon compte** est le fournisseur d'identité de La Suite (issuer
-`https://compte.hack42-suite.duckdns.org/api/v1.0/o`). Il se place devant un
-fournisseur de type ProConnect : ici, le client `accounts` du Keycloak commun,
-qui lui fournit les scopes `given_name`, `usual_name` et `siret` et un userinfo
-signé (RS256). Connexion : `GET /api/v1.0/login/`. Le Hub, Docs et Meet ne
-passent pas encore par lui (chantier 10 de [[Objectifs]]).
+verrou d'un quart d'heure après dix échecs. **La console d'administration de
+Keycloak ne sort plus sur Internet** (404 sur `/admin` et le realm `master`) :
+elle reste joignable depuis le LAN, sur http://192.168.1.132:8080/admin/. Les
+`/admin` de Docs, Meet et des Hub restent derrière leur propre connexion. Les
+mots de passe d'administration ne sont pas ici : demander à Greg.
 
 ```bash
 ssh greg@192.168.1.132
@@ -129,52 +139,26 @@ docker compose ps                       # état
 docker compose logs -f meet-backend     # journaux d'un service
 ./installer.sh                          # tout remettre en place, reprenable
 ./keycloak-lasuite.sh                   # réappliquer realm, clients et comptes
-./meet-applications.sh                  # créer les applications Meet manquantes
 ```
 
 Secrets, sur la VM 132 uniquement, en droits 600 :
 
 - `~/suite/.env` — mots de passe des bases, secrets de Docs, Meet, LiveKit, et
-  secrets de tous les clients Keycloak ; pour chaque Hub (`LOCAL`, `STAGING`,
-  `PROD`), la clé LiveKit de son scribe (`LIVEKIT_HUB_<ENV>_SECRET`) et son
-  jeton serveur à serveur pour Docs (`DOCS_HUB_<ENV>_TOKEN`) ;
+  secrets de tous les clients Keycloak ; pour chaque Hub, la clé LiveKit de son
+  scribe (`LIVEKIT_HUB_<ENV>_SECRET`) et son jeton serveur à serveur pour Docs
+  (`DOCS_HUB_<ENV>_TOKEN`) ;
 - `~/suite/meet-applications.env` — identifiants et secrets des applications
-  Meet `hub-staging`, `hub-prod`, `hub-local` ;
-- `~/suite-comptes.txt` — les comptes, même format que `~/hub-comptes.txt` ;
-- `~/hack42-admins.txt` — tous les accès d'administration, Hub compris.
+  Meet ;
+- `~/suite-comptes.txt` — les comptes (`login|prénom|nom|mot de passe`) ;
+- `~/hack42-admins.txt` — les accès d'administration.
 
 `./keycloak-lasuite.sh` ajoute aussi `first_name`, `last_name` et `usual_name` au
-scope `profile` : sans eux, le Hub, Docs, People et Meet créent les comptes avec
-un nom vide.
+scope `profile` : sans eux, le Hub, Docs et Meet créent les comptes avec un nom
+vide.
 
 **Réseau.** Pare-feu Proxmox de la VM 132 : SSH depuis le LAN, ports
 d'application depuis Caddy et les VM du Hub, média LiveKit depuis Internet. La
 Bbox redirige 7883/tcp et 7884/udp vers 192.168.1.132.
-
-### People
-
-L'annuaire reste sur la VM 131, dans `~/people`, en mode développement, publié
-sur https://people.hack42-suite.duckdns.org : Caddy envoie `/api`, `/static`,
-`/o` et `/resource-server` à Django (8071), le reste au front (3000).
-
-`~/deploiement/people-suite.py` le branche sur le Keycloak commun, et se rejoue :
-
-```bash
-ssh greg@192.168.1.131 'python3 ~/deploiement/people-suite.py'
-```
-
-- Il écrit les variables de connexion dans `env.d/development/common` (droits
-  600, sauvegarde `common.avant-suite`) et corrige `settings.py`,
-  `.env.development` et `next.config.js` pour l'adresse publique.
-- Il rattache les comptes déjà présents dans People à leur identité du Keycloak
-  commun, par `~/deploiement/people-comptes.csv` : même utilisateur, même
-  organisation. Le secret du client `people` est dans
-  `~/deploiement/people-suite.env` (600).
-- Un nouveau compte Keycloak entre dans l'organisation de la DINUM grâce au
-  claim `siret` fixé sur le client `people`.
-
-Après un redémarrage de la VM 131, People se relance à la main :
-`cd ~/people && docker compose up -d --pull never app-dev frontend-dev celery-dev celery-beat-dev nginx maildev dimail`.
 
 ## Réunions : sous-titres et transcriptions
 
@@ -273,7 +257,7 @@ chiffrées, mais c'est la seule pièce qui sorte de nos machines). Les images
 collées dans un tableau ne sont pas reprises.
 
 ```bash
-curl -o /dev/null -w '%{http_code}\n' https://board.hack42-staging.duckdns.org/
+curl -o /dev/null -w '%{http_code}\n' https://board.gmarquis-hub-staging.duckdns.org/
 ssh greg@192.168.1.131 'cd ~/hub && docker compose logs --tail 30 excalidraw-room'
 ```
 
@@ -301,11 +285,13 @@ clair côté serveur, même dans un salon chiffré : c'est ce qui permet l'archi
 Les documents d'un **salon**, eux, passent par Matrix et restent chiffrés quand
 le salon l'est.
 
-## Ollama des bots
+## Ollama (LXC 140)
 
-Les bots du staging et de la prod écrivent avec `mistral:7b`, servi par Ollama
-dans le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM).
-Les deux VM partagent ce GPU, avec Kyutai STT (voir plus haut).
+**Les bots de simulation sont arrêtés depuis le 19 septembre**, sur toutes les VM,
+et leurs fichiers retirés ; leurs messages restent dans les données du hackathon.
+Le GPU sert encore aux sous-titres des réunions (Kyutai STT, voir plus haut).
+Ce qui suit décrit Ollama tel qu'il servait les bots, avec `mistral:7b`, dans
+le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM).
 
 **Quatre générations en parallèle.** Par défaut Ollama n'en traite qu'une : le
 flux continu d'une VM affamait l'autre. Réglé par
@@ -333,8 +319,6 @@ pct exec 140 -- /usr/local/bin/ollama-surveillance.sh          # sonde à la mai
 pct exec 140 -- systemctl restart ollama                       # débloquer à la main
 ```
 
-Côté bots, une génération en échec ne coûte qu'un message : le simulateur écrit
-« Ollama indisponible » et continue (`ssh greg@192.168.1.131 ~/bots/logs.sh`).
 
 ## Ce que le déploiement change par rapport au Hub
 
@@ -371,8 +355,8 @@ Appliqué sur la VM à chaque passage, jamais commité :
   `OIDC_USER_SUB_FIELD_IMMUTABLE=False`.
 - **Docs en 400 ou Meet en 502 après un `docker compose up -d`** qui recrée des
   backends : les nginx des fronts gardent les anciennes adresses. `installer.sh`
-  relance `docs-frontend`, `meet-frontend` et `accounts-nginx` ; à la main,
-  `docker compose restart docs-frontend meet-frontend accounts-nginx`.
+  relance `docs-frontend` et `meet-frontend` ; à la main,
+  `docker compose restart docs-frontend meet-frontend`.
 - **Le backend Meet reste « starting »** sans `user: "1000"` dans le compose :
   Docker refuse d'y lancer le test de santé.
 - **quay.io tombe parfois en 502** : `installer.sh` continue avec les images déjà

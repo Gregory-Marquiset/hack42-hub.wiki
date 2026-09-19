@@ -7,7 +7,7 @@ On part du **Hub** de La Suite (`suitenumerique/hub`, « meet + chat ») et on l
 
 Neuf chantiers. Pour chacun: ce qui existe déjà dans le Hub, ce qu'on construit, et le piège à connaître.
 
-## Où on en est (17 septembre, prod en v0.6.0)
+## Où on en est (fin du hackathon : version `hackathon`, v0.6.0)
 
 | Chantier | État |
 |---|---|
@@ -315,7 +315,7 @@ nouveau navigateur, l'historique chiffré n'est pas relisible.
 Aujourd'hui les seuls bots sont les nôtres, montés à la main. Un agent public ne peut pas se créer un assistant qui répond pour lui, résume un salon ou prépare une réunion.
 
 **Ce qui existe.**
-- **Mon compte** (`suitenumerique/accounts`), la brique de compte de La Suite : un fournisseur d'identité OIDC placé devant ProConnect. Le Hub doit s'y connecter (issue #29, « Login via MonCompte »). Son front est minimal (accueil, connexion, déconnexion) : pas encore de page « mon compte ». Installé chez nous : https://compte.hack42-suite.duckdns.org.
+- **Mon compte** (`suitenumerique/accounts`), la brique de compte de La Suite : un fournisseur d'identité OIDC placé devant ProConnect. Le Hub doit s'y connecter (issue #29, « Login via MonCompte »). Son front est minimal (accueil, connexion, déconnexion) : pas encore de page « mon compte ». Installé chez nous pendant le hackathon, retiré le 19 septembre.
 - **Conversations** (`suitenumerique/conversations`), le chatbot IA de La Suite : Pydantic AI, API compatible OpenAI.
 - **Nos 100 bots** savent déjà écrire, répondre en salon, en fil et en message privé chiffré, avec `mistral:7b` sur notre Ollama (dépôt `hack42-bots`).
 

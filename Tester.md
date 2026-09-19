@@ -1,14 +1,15 @@
 # Tester le Hub
 
-Les mêmes comptes de démonstration partout : les deux Hub, Docs et Meet.
+Les mêmes comptes de démonstration partout : les trois Hub, Docs et Meet.
 
 | | Adresse | Ce qui y tourne |
 |---|---|---|
-| **Hub prod** | https://hack42-hub.duckdns.org | la dernière version publiée (v0.6.0), la plus stable |
-| **Hub staging** | https://hack42-staging.duckdns.org | le travail en cours de l'équipe, peut casser |
-| **Docs** | https://docs.hack42-suite.duckdns.org | l'éditeur de documents de La Suite |
-| **Meet** | https://meet.hack42-suite.duckdns.org | la visio de La Suite |
-| **People** | https://people.hack42-suite.duckdns.org | l'annuaire : équipes et fiches des agents fictifs |
+| **Vitrine** | https://hack42-le-hub.duckdns.org | la présentation du projet |
+| **Hub du hackathon** | https://hub.hack42-le-hub.duckdns.org | la version présentée au jury, avec ses espaces, documents et réunions de démo |
+| **Hub prod** | https://gmarquis-hub-prod.duckdns.org | la dernière version publiée, vide |
+| **Hub staging** | https://gmarquis-hub-staging.duckdns.org | le travail en cours de l'équipe, vide, peut casser |
+| **Docs** | https://docs.gmarquis-hub-suite.duckdns.org | l'éditeur de documents de La Suite |
+| **Meet** | https://meet.gmarquis-hub-suite.duckdns.org | la visio de La Suite |
 
 ## Les comptes de démonstration
 
@@ -30,14 +31,15 @@ Si un compte ne répond plus, essayez-en un autre et prévenez l'équipe.
 
 ## Ce qu'on peut essayer
 
-Une minute après votre première connexion à un Hub, vous entrez dans quatre
-salons animés par **cent agents publics fictifs** : « Point quotidien »,
-« Incidents et astreinte », « Machine à café », « Questions RH ». Ce sont des bots,
-avec des noms, des postes et des administrations inventés.
+À la première connexion, une **visite guidée** présente ce que le Hub sait
+faire ; elle reste dans le menu de votre compte (**Découvrir le Hub**).
 
-- **Parler à un bot dans un salon** : écrivez son prénom dans votre message, ou mentionnez-le. Il répond en quelques secondes.
-- **Écrire à un bot en privé** : ouvrez une nouvelle conversation, cherchez son nom, et écrivez-lui.
-- **Les fils** : les bots organisent des réunions, reportent des points, font des passations, en fil sous le message d'origine.
+Le Hub du hackathon est peuplé : les espaces « Pôle logiciels », « Direction du
+numérique » et « Hackathon 42 », et des salons où **cent agents publics fictifs**
+ont échangé pendant la semaine (des bots, aujourd'hui arrêtés, avec des noms,
+des postes et des administrations inventés). Chaque salon a ses documents et
+ses réunions passées, dont on peut télécharger l'archive.
+
 - **La recherche** : Cmd+K ou Ctrl+K pour retrouver une conversation ou un message, anciens messages compris. Un résultat ouvre le message à sa place dans la conversation, ou dans son fil quand c'est une réponse.
 - **Les notifications** : réglez qui vous notifie, où et comment, depuis les réglages ; une conversation se met en sourdine depuis son menu.
 - **Ariane, l'assistante** : écrivez `@Ariane` suivi de votre question dans un salon. `@Ariane /aide` liste ses commandes (`/juriste`, `/avocat`, `/po`, `/pm`).
@@ -46,7 +48,7 @@ avec des noms, des postes et des administrations inventés.
   partagés dans le salon ; le « + » en ajoute depuis votre appareil. Dans un
   salon chiffré, ils sont chiffrés par votre navigateur avant l'envoi.
 - **La présence** : un point de couleur montre qui est en ligne ; changez votre disponibilité depuis le menu de votre compte.
-- **Docs, Meet et People** : même compte, rien à recréer.
+- **Docs et Meet** : même compte, rien à recréer.
 
 ### Une réunion de bout en bout
 
@@ -108,7 +110,6 @@ fenêtre de navigation privée.
 - Les conversations peuvent être **chiffrées de bout en bout** : c'est toujours le cas d'un message privé, et au choix pour un salon, à sa création.
 - **Les documents d'une réunion** (fichiers joints à sa fiche) et **son ordre du jour** sont gardés en clair par le Hub, même dans un salon chiffré : ils servent à l'archive. Les documents d'un **salon** chiffré, eux, restent chiffrés.
 - **Le tableau blanc** est un Excalidraw hébergé sur nos machines ; qui a le lien de l'appel peut ouvrir le tableau de la réunion. Les dessins sont enregistrés chiffrés chez Excalidraw, le temps de la collaboration.
-- Les cent agents fictifs s'appuient sur un modèle de langage hébergé sur nos machines : ce que vous leur écrivez ne sort pas de notre réseau, mais leurs réponses peuvent être fausses.
-- **Ariane** répond grâce à **Albert**, l'API d'IA de l'État, hors de nos machines : la question et le contexte qu'elle lit y sont envoyés. Elle ne lit que ce que vous avez le droit de lire, et rien d'un salon chiffré. Ses réponses peuvent être fausses. Sa clé d'accès, prêtée pour le hackathon, expire le vendredi 18 septembre au soir.
+- **Ariane** répond grâce à **Albert**, l'API d'IA de l'État, hors de nos machines : la question et le contexte qu'elle lit y sont envoyés. Elle ne lit que ce que vous avez le droit de lire, et rien d'un salon chiffré. Ses réponses peuvent être fausses. Sa clé d'accès a été prêtée pour le hackathon : quand elle expire, Ariane continue d'annoncer les réunions mais ne répond plus aux questions.
 - **Les sous-titres** sont calculés sur nos machines. La transcription d'une réunion est enregistrée dans Docs, au nom de son organisateur : avec un compte partagé, tous ceux qui l'utilisent peuvent la lire.
 - **Les appels Meet sont ouverts à qui a le lien.**
