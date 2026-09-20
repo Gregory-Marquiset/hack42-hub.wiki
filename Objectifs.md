@@ -223,7 +223,7 @@ Pas d'indicateur de disponibilité, et rien qui dise la fonction des gens.
 s'affichent à côté des noms : c'est le Hub qui les garde, l'annuaire People n'est
 pas encore la source.
 
-**Le piège.** La fonction n'est nulle part dans Matrix, il faut une source: l'annuaire `suitenumerique/people`, déployé chez nous sur la VM 131. Et son API demande un jeton OAuth2: il ne doit pas finir dans le navigateur.
+**Le piège.** La fonction n'est nulle part dans Matrix, il faut une source: l'annuaire `suitenumerique/people`, déployé chez nous pendant le hackathon. Et son API demande un jeton OAuth2: il ne doit pas finir dans le navigateur.
 
 **La marche à suivre.**
 1. Présence: `PUT /_matrix/client/v3/presence/{userId}/status` pour publier, et le sync la rapporte pour les autres.

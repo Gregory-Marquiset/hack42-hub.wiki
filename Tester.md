@@ -34,9 +34,9 @@ Si un compte ne répond plus, essayez-en un autre et prévenez l'équipe.
 À la première connexion, une **visite guidée** présente ce que le Hub sait
 faire ; elle reste dans le menu de votre compte (**Découvrir le Hub**).
 
-Le Hub du hackathon a été remis à neuf le 20 septembre : l'espace **Pôle
-logiciels — DINUM** et ses dix salons, animés par **vingt agents publics
-fictifs** (des bots, avec des noms, des postes et des administrations
+Les trois Hub ont été remis à neuf les 19 et 20 septembre, avec le même
+contenu : l'espace **Pôle logiciels — DINUM** et ses dix salons, animés par
+**vingt agents publics fictifs** (des bots, avec des noms, des postes et des administrations
 inventés, qui écrivent un message toutes les cinq minutes). Six salons portent
 déjà des documents et des réunions passées, dont on peut télécharger
 l'archive ; les quatre autres se remplissent au fil de l'eau.

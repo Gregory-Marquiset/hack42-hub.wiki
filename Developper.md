@@ -1,7 +1,7 @@
 # Développer avec la Suite
 
 Pour les chantiers qui touchent Docs, Meet ou le Keycloak commun. Tout tourne
-chez nous, sur la VM 132, derrière une connexion obligatoire.
+chez nous, sur la VM de la Suite, derrière une connexion obligatoire.
 
 | Service | Adresse | À quoi il sert |
 |---|---|---|
@@ -283,6 +283,11 @@ avant l'appel, ou demander à Greg d'allonger la durée des jetons du realm.
   son API serveur (`/resource-server/v1.0/`) n'exposait que les équipes et le
   profil de l'utilisateur, **pas les contacts** : le chantier 6 devra passer par
   sa base ou par une évolution de People.
+- **Une application Meet par Hub** : Meet refuse (403) un Hub qui parle au nom
+  d'une adresse dont le domaine n'est pas déclaré dans son application. Les
+  comptes ayant changé de domaine avec la Suite, les deux domaines sont
+  déclarés. `~/suite/meet-applications.py` rejoue tout ça sans casser les
+  secrets existants.
 - **Meet** a des sous-titres en direct (bouton CC, moteur Kyutai sur notre GPU),
   mais pas d'enregistrement ni de résumé par son propre service : les
   transcriptions du Hub passent par le scribe.

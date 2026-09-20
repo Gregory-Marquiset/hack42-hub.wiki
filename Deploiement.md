@@ -5,27 +5,36 @@ concernent que notre installation.
 
 ## Les trois environnements
 
-Depuis le 19 septembre 2026, après le hackathon :
+Les quatre machines ont été refaites les 19 et 20 septembre 2026 : 6 Go de RAM
+chacune, et des disques de 40 Go (30 pour la Suite) au lieu de 100.
 
 | | Adresse | VM | Suit |
 |---|---|---|---|
-| **hackathon** | https://hub.hack42-le-hub.duckdns.org | 134 `hack-lehub` | la branche `hackathon`, figée |
-| **staging** | https://gmarquis-hub-staging.duckdns.org | 131 `hack-staging-01` | la branche `main` |
-| **prod** | https://gmarquis-hub-prod.duckdns.org | 133 `hub-prod-01` | le dernier tag `v*` |
+| **hackathon** | https://hub.hack42-le-hub.duckdns.org | 134 `hack-lehub` (192.168.1.134) | la branche `hackathon`, figée |
+| **staging** | https://gmarquis-hub-staging.duckdns.org | 135 `hub-staging` (192.168.1.135) | la branche `main` |
+| **prod** | https://gmarquis-hub-prod.duckdns.org | 136 `hub-prod` (192.168.1.136) | le dernier tag `v*` |
+| **Suite** | https://gmarquis-hub-suite.duckdns.org | 137 `hub-suite` (192.168.1.**132**) | Keycloak, Docs, Meet, LiveKit |
+
+La Suite garde l'adresse 192.168.1.132 de la machine qu'elle remplace : la Bbox
+y redirige les ports média de LiveKit, et cette redirection ne se change pas
+depuis nos scripts. Son numéro de VM (137) et son adresse (.132) ne se
+suivent donc pas.
 
 Chaque Hub expose aussi `matrix.` (Synapse), `mas.` (MAS) et `board.` (le
 tableau blanc des réunions) devant son adresse.
 
-- **hackathon** est la version présentée au jury. Sa vitrine, un site
-  statique, est à la racine : https://hack42-le-hub.duckdns.org.
-  **Le 20 septembre, elle a déménagé sur une machine neuve** (VM 134
-  `hack-lehub`, 6 Go de RAM, disque de 40 Go) avec un Matrix vide : un espace,
-  dix salons, vingt comptes de bots et les seize comptes de l'équipe et de
-  démonstration. Son nom de serveur Matrix est désormais son adresse publique,
-  `hub.hack42-le-hub.duckdns.org`. Six salons portent des documents et des
-  réunions passées ; les quatre autres se remplissent au fil des bots.
-- **staging** et **prod** sont repartis vides le 19 septembre : pas de bots, pas
-  de données de démo.
+**Les trois Hub portent le même monde**, monté à neuf sur chacun : l'espace
+« Pôle logiciels — DINUM » et ses dix salons avec leurs icônes, vingt comptes de
+bots (nom français, avatar tiré de leurs initiales) et les seize comptes de
+l'équipe et de démonstration, créés d'avance. Six salons portent des documents
+et des réunions passées avec leurs archives ; les quatre autres se remplissent
+au fil des bots, qui écrivent un message toutes les cinq minutes.
+
+- **hackathon** est la version présentée au jury, avec la visite guidée et le
+  nom « Le Hub » dans le panneau. Sa vitrine, un site statique, est à la
+  racine : https://hack42-le-hub.duckdns.org.
+- Le nom de serveur Matrix de chaque Hub est désormais son adresse publique.
+  Il est gravé dans chaque identifiant : le changer impose une base neuve.
 
 ## Publier
 
@@ -54,8 +63,8 @@ Sur GitHub, la section **Deployments** de la page du dépôt montre le commit
 déployé sur chaque environnement, son état et un lien vers le site. Le détail :
 
 ```bash
-ssh greg@192.168.1.131 journalctl -u hub-deploiement -f   # staging
-ssh greg@192.168.1.133 journalctl -u hub-deploiement -f   # prod
+ssh greg@192.168.1.135 journalctl -u hub-deploiement -f   # staging
+ssh greg@192.168.1.136 journalctl -u hub-deploiement -f   # prod
 ssh greg@192.168.1.134 journalctl -u hub-deploiement -f   # hackathon
 ```
 
@@ -63,7 +72,7 @@ Un déploiement dont la vérification échoue n'est pas marqué comme fait : le
 passage suivant réessaie. Pour forcer un redéploiement du même commit :
 
 ```bash
-ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging gmarquis-hub-staging.duckdns.org'
+ssh greg@192.168.1.135 'FORCER=1 ~/deploiement/deployer.sh staging gmarquis-hub-staging.duckdns.org'
 ssh greg@192.168.1.134 'FORCER=1 ~/deploiement/deployer.sh hackathon hub.hack42-le-hub.duckdns.org'
 ```
 
@@ -79,14 +88,14 @@ installation existante : il faudrait une base Matrix neuve.
 | `~/deploiement/configurer.py` | Remplace `localhost` par les adresses publiques dans `~/hub`. Rejoué à chaque déploiement. |
 | `~/deploiement/suite.env` | Branche le Hub sur le Keycloak commun de la Suite, et active les transcriptions des réunions (voir plus bas). |
 | `~/deploiement/bots.env` | Secrets de l'assistant Ariane : jetons du service d'application, jeton d'administration Matrix du compte `veilleur`, clé Albert. |
-| `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM 131 seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging. |
+| `~/deploiement/matrix-devs-locaux` | Fichier vide, sur la VM du staging seulement : le MAS du staging accepte aussi le retour vers `http://localhost:9800`, pour qu'un front lancé sur un PC de dev se connecte au Matrix du staging. |
 | `~/deploiement/comptes.sh` | Crée des comptes dans le Keycloak local du Hub ; inutilisé tant que `suite.env` existe. |
 | `~/hub/env.d/development/scribe.local` | Réglages du scribe des réunions, écrits par `configurer.py` (600). Sans eux, le scribe n'est pas lancé. |
 | `~/deploiement/etat/` | Commit déployé, nom du serveur Matrix, marqueurs du premier déploiement. |
 | `~/hub` | Clone du fork, remis sur la cible à chaque passage : ne rien y modifier à la main. |
 | `~/vitrine` | VM 134 seulement : le site statique de la vitrine, servi sur le port 9820. |
-| `~/deploiement/nettoyage.sh` | VM 134 : ménage de nuit (timer `hub-nettoyage`, 4 h 20) — images et cache Docker, historique Matrix et médias de plus de 30 jours, VACUUM des bases, journaux ramenés à 14 jours. `--sec` montre sans rien supprimer. |
-| `~/bots` | VM 134 : les vingt bots (dépôt privé `hack42-bots`). `./start.sh`, `./stop.sh`, `./logs.sh` ; rythme dans `simu/.env` (`WORKERS=1`, `PAUSE_MIN_S=240`, `PAUSE_MAX_S=360`), soit un message toutes les cinq minutes pour tout le Hub. |
+| `~/deploiement/nettoyage.sh` | Sur les trois Hub : ménage de nuit (timer `hub-nettoyage`, 4 h 20) — images et cache Docker, historique Matrix et médias de plus de 30 jours, VACUUM des bases, journaux ramenés à 14 jours. `--sec` montre sans rien supprimer. |
+| `~/bots` | Sur les trois Hub : les vingt bots (dépôt privé `hack42-bots`). `./start.sh`, `./stop.sh`, `./logs.sh` ; rythme dans `simu/.env` (`WORKERS=1`, `PAUSE_MIN_S=240`, `PAUSE_MAX_S=360`), soit un message toutes les cinq minutes pour tout le Hub. |
 
 Secrets, hors dépôt, en droits 600 :
 
@@ -104,8 +113,13 @@ compris. Le compte `veilleur` d'Ariane se recrée ensuite avec `mas-cli` (voir
 
 ## La Suite : Keycloak commun, Docs et Meet
 
-Sur la VM 132 `hack-suite-01`, dans `~/suite`, partagée par les trois Hub. Voir
-aussi [[Developper]].
+Sur la VM 137 `hub-suite` (adresse 192.168.1.132), dans `~/suite`, partagée par
+les trois Hub. Voir aussi [[Developper]].
+
+Elle a été refaite le 20 septembre : machine neuve, puis copie des bases
+Keycloak, Docs et Meet et du stockage MinIO, services arrêtés le temps du
+transfert (une dizaine de minutes). Les comptes, leurs identifiants Keycloak
+et les documents ont suivi.
 
 | Service | Adresse | Port sur la VM |
 |---|---|---|
@@ -145,14 +159,14 @@ docker compose logs -f meet-backend     # journaux d'un service
 ./keycloak-lasuite.sh                   # réappliquer realm, clients et comptes
 ```
 
-Secrets, sur la VM 132 uniquement, en droits 600 :
+Secrets, sur la VM de la Suite uniquement, en droits 600 :
 
 - `~/suite/.env` — mots de passe des bases, secrets de Docs, Meet, LiveKit, et
   secrets de tous les clients Keycloak ; pour chaque Hub, la clé LiveKit de son
   scribe (`LIVEKIT_HUB_<ENV>_SECRET`) et son jeton serveur à serveur pour Docs
   (`DOCS_HUB_<ENV>_TOKEN`) ;
 - `~/suite/meet-applications.env` — identifiants et secrets des applications
-  Meet ;
+  Meet, une par Hub (`hub-hackathon`, `hub-staging`, `hub-prod`, `hub-local`) ;
 - `~/suite-comptes.txt` — les comptes (`login|prénom|nom|mot de passe`) ;
 - `~/hack42-admins.txt` — les accès d'administration.
 
@@ -160,7 +174,7 @@ Secrets, sur la VM 132 uniquement, en droits 600 :
 scope `profile` : sans eux, le Hub, Docs et Meet créent les comptes avec un nom
 vide.
 
-**Réseau.** Pare-feu Proxmox de la VM 132 : SSH depuis le LAN, ports
+**Réseau.** Pare-feu Proxmox de la VM de la Suite : SSH depuis le LAN, ports
 d'application depuis Caddy et les VM du Hub, média LiveKit depuis Internet. La
 Bbox redirige 7883/tcp et 7884/udp vers 192.168.1.132.
 
@@ -173,16 +187,16 @@ téléchargeable, et Ariane répond dans le chat de l'appel. Quatre pièces :
 | Pièce | Où | Rôle |
 |---|---|---|
 | **Kyutai STT** (`moshi-server`, modèle `stt-1b-en_fr`) | LXC 140, port 8089, service `kyutai-stt` | Transcrit l'audio en direct, en français et en anglais, sur le GPU. |
-| **Agent de sous-titres** (`meet-agents`) | VM 132, compose de la Suite | Rejoint un appel dès que quelqu'un active CC, envoie chaque voix à Kyutai et publie les sous-titres. |
+| **Agent de sous-titres** (`meet-agents`) | VM de la Suite, dans son compose | Rejoint un appel dès que quelqu'un active CC, envoie chaque voix à Kyutai et publie les sous-titres. |
 | **Scribe** (`meeting-scribe`, `src/scribe` du dépôt) | chaque VM du Hub, profil compose `transcript` | Suit les appels des réunions du Hub : signale qui est présent, relaie au Hub les sous-titres et le chat, publie les réponses d'Ariane. Apparaît dans l'appel comme l'agent « Ariane », sans tuile. |
 | **Backend du Hub** | chaque VM du Hub | Garde la réunion, crée le Doc de transcription au nom de l'organisateur, ferme une réunion vide passé sa fin prévue (Ariane l'inscrit dans le salon), prépare l'archive. |
 
 **Activer sur un Hub.** Ajouter à `~/deploiement/suite.env` (600) :
 
 - `SCRIBE_TOKEN` — jeton partagé entre le Hub et son scribe, généré sur la VM ;
-- `DOCS_S2S_TOKEN` — le `DOCS_HUB_<ENV>_TOKEN` de la VM 132 ;
+- `DOCS_S2S_TOKEN` — le `DOCS_HUB_<ENV>_TOKEN` de la Suite ;
 - `LIVEKIT_HUB_KEY` — `hub-staging` ou `hub-prod` ;
-- `LIVEKIT_HUB_SECRET` — le `LIVEKIT_HUB_<ENV>_SECRET` de la VM 132.
+- `LIVEKIT_HUB_SECRET` — le `LIVEKIT_HUB_<ENV>_SECRET` de la Suite.
 
 `configurer.py` en tire les variables de Django (`MEETING_SCRIBE_TOKEN`,
 `DOCS_BASE_URL`, `DOCS_SERVER_TO_SERVER_API_TOKEN`) et `scribe.local`, puis
@@ -212,7 +226,7 @@ ssh root@marquis
 pct exec 140 -- systemctl status kyutai-stt
 pct exec 140 -- journalctl -t kyutai-surveillance -n 20
 ssh greg@192.168.1.132 'cd ~/suite && docker compose logs --tail 50 meet-agents'
-ssh greg@192.168.1.131 'cd ~/hub && docker compose --profile transcript logs --tail 50 meeting-scribe'
+ssh greg@192.168.1.135 'cd ~/hub && docker compose --profile transcript logs --tail 50 meeting-scribe'
 ```
 
 ## Tableau blanc des réunions
@@ -262,7 +276,7 @@ collées dans un tableau ne sont pas reprises.
 
 ```bash
 curl -o /dev/null -w '%{http_code}\n' https://board.gmarquis-hub-staging.duckdns.org/
-ssh greg@192.168.1.131 'cd ~/hub && docker compose logs --tail 30 excalidraw-room'
+ssh greg@192.168.1.135 'cd ~/hub && docker compose logs --tail 30 excalidraw-room'
 ```
 
 ## Documents des réunions
@@ -291,8 +305,8 @@ le salon l'est.
 
 ## Ollama (LXC 140)
 
-Les bots ne tournent plus que sur la **vitrine** (VM 134), à un message toutes
-les cinq minutes : la staging et la prod n'en ont plus. Ils écrivent avec
+Les bots tournent sur les **trois Hub**, à un message toutes les cinq minutes
+chacun. Ils écrivent avec
 `mistral:7b`, servi par Ollama dans le LXC 140 `ollama-gpu`
 (192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM). Le GPU calcule aussi les
 sous-titres des réunions (Kyutai STT, voir plus haut).
