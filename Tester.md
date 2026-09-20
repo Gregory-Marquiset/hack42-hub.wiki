@@ -34,11 +34,12 @@ Si un compte ne répond plus, essayez-en un autre et prévenez l'équipe.
 À la première connexion, une **visite guidée** présente ce que le Hub sait
 faire ; elle reste dans le menu de votre compte (**Découvrir le Hub**).
 
-Le Hub du hackathon est peuplé : les espaces « Pôle logiciels », « Direction du
-numérique » et « Hackathon 42 », et des salons où **cent agents publics fictifs**
-ont échangé pendant la semaine (des bots, aujourd'hui arrêtés, avec des noms,
-des postes et des administrations inventés). Chaque salon a ses documents et
-ses réunions passées, dont on peut télécharger l'archive.
+Le Hub du hackathon a été remis à neuf le 20 septembre : l'espace **Pôle
+logiciels — DINUM** et ses dix salons, animés par **vingt agents publics
+fictifs** (des bots, avec des noms, des postes et des administrations
+inventés, qui écrivent un message toutes les cinq minutes). Six salons portent
+déjà des documents et des réunions passées, dont on peut télécharger
+l'archive ; les quatre autres se remplissent au fil de l'eau.
 
 - **La recherche** : Cmd+K ou Ctrl+K pour retrouver une conversation ou un message, anciens messages compris. Un résultat ouvre le message à sa place dans la conversation, ou dans son fil quand c'est une réponse.
 - **Les notifications** : réglez qui vous notifie, où et comment, depuis les réglages ; une conversation se met en sourdine depuis son menu.

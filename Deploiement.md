@@ -9,19 +9,21 @@ Depuis le 19 septembre 2026, après le hackathon :
 
 | | Adresse | VM | Suit |
 |---|---|---|---|
-| **hackathon** | https://hub.hack42-le-hub.duckdns.org | 130 `hack-prod-01` | la branche `hackathon`, figée |
+| **hackathon** | https://hub.hack42-le-hub.duckdns.org | 134 `hack-lehub` | la branche `hackathon`, figée |
 | **staging** | https://gmarquis-hub-staging.duckdns.org | 131 `hack-staging-01` | la branche `main` |
 | **prod** | https://gmarquis-hub-prod.duckdns.org | 133 `hub-prod-01` | le dernier tag `v*` |
 
 Chaque Hub expose aussi `matrix.` (Synapse), `mas.` (MAS) et `board.` (le
 tableau blanc des réunions) devant son adresse.
 
-- **hackathon** est la version présentée au jury, avec ses données de
-  démonstration (espaces, salons, documents, réunions passées). Sa vitrine, un
-  site statique, est à la racine : https://hack42-le-hub.duckdns.org. Son nom de
-  serveur Matrix reste `hack42-hub.duckdns.org` : il est gravé dans chaque
-  identifiant de ses données (`@login:hack42-hub.duckdns.org`), seule l'adresse
-  publique a changé.
+- **hackathon** est la version présentée au jury. Sa vitrine, un site
+  statique, est à la racine : https://hack42-le-hub.duckdns.org.
+  **Le 20 septembre, elle a déménagé sur une machine neuve** (VM 134
+  `hack-lehub`, 6 Go de RAM, disque de 40 Go) avec un Matrix vide : un espace,
+  dix salons, vingt comptes de bots et les seize comptes de l'équipe et de
+  démonstration. Son nom de serveur Matrix est désormais son adresse publique,
+  `hub.hack42-le-hub.duckdns.org`. Six salons portent des documents et des
+  réunions passées ; les quatre autres se remplissent au fil des bots.
 - **staging** et **prod** sont repartis vides le 19 septembre : pas de bots, pas
   de données de démo.
 
@@ -54,7 +56,7 @@ déployé sur chaque environnement, son état et un lien vers le site. Le détai
 ```bash
 ssh greg@192.168.1.131 journalctl -u hub-deploiement -f   # staging
 ssh greg@192.168.1.133 journalctl -u hub-deploiement -f   # prod
-ssh greg@192.168.1.130 journalctl -u hub-deploiement -f   # hackathon
+ssh greg@192.168.1.134 journalctl -u hub-deploiement -f   # hackathon
 ```
 
 Un déploiement dont la vérification échoue n'est pas marqué comme fait : le
@@ -62,7 +64,7 @@ passage suivant réessaie. Pour forcer un redéploiement du même commit :
 
 ```bash
 ssh greg@192.168.1.131 'FORCER=1 ~/deploiement/deployer.sh staging gmarquis-hub-staging.duckdns.org'
-ssh greg@192.168.1.130 'FORCER=1 ~/deploiement/deployer.sh hackathon hub.hack42-le-hub.duckdns.org hack42-hub.duckdns.org'
+ssh greg@192.168.1.134 'FORCER=1 ~/deploiement/deployer.sh hackathon hub.hack42-le-hub.duckdns.org'
 ```
 
 Le troisième argument est le nom du serveur Matrix, quand il diffère de
@@ -82,7 +84,9 @@ installation existante : il faudrait une base Matrix neuve.
 | `~/hub/env.d/development/scribe.local` | Réglages du scribe des réunions, écrits par `configurer.py` (600). Sans eux, le scribe n'est pas lancé. |
 | `~/deploiement/etat/` | Commit déployé, nom du serveur Matrix, marqueurs du premier déploiement. |
 | `~/hub` | Clone du fork, remis sur la cible à chaque passage : ne rien y modifier à la main. |
-| `~/vitrine` | VM 130 seulement : le site statique de la vitrine, servi sur le port 9820. |
+| `~/vitrine` | VM 134 seulement : le site statique de la vitrine, servi sur le port 9820. |
+| `~/deploiement/nettoyage.sh` | VM 134 : ménage de nuit (timer `hub-nettoyage`, 4 h 20) — images et cache Docker, historique Matrix et médias de plus de 30 jours, VACUUM des bases, journaux ramenés à 14 jours. `--sec` montre sans rien supprimer. |
+| `~/bots` | VM 134 : les vingt bots (dépôt privé `hack42-bots`). `./start.sh`, `./stop.sh`, `./logs.sh` ; rythme dans `simu/.env` (`WORKERS=1`, `PAUSE_MIN_S=240`, `PAUSE_MAX_S=360`), soit un message toutes les cinq minutes pour tout le Hub. |
 
 Secrets, hors dépôt, en droits 600 :
 
@@ -287,11 +291,11 @@ le salon l'est.
 
 ## Ollama (LXC 140)
 
-**Les bots de simulation sont arrêtés depuis le 19 septembre**, sur toutes les VM,
-et leurs fichiers retirés ; leurs messages restent dans les données du hackathon.
-Le GPU sert encore aux sous-titres des réunions (Kyutai STT, voir plus haut).
-Ce qui suit décrit Ollama tel qu'il servait les bots, avec `mistral:7b`, dans
-le LXC 140 `ollama-gpu` (192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM).
+Les bots ne tournent plus que sur la **vitrine** (VM 134), à un message toutes
+les cinq minutes : la staging et la prod n'en ont plus. Ils écrivent avec
+`mistral:7b`, servi par Ollama dans le LXC 140 `ollama-gpu`
+(192.168.1.128:11434, RTX 2080 Ti, 14 Go de RAM). Le GPU calcule aussi les
+sous-titres des réunions (Kyutai STT, voir plus haut).
 
 **Quatre générations en parallèle.** Par défaut Ollama n'en traite qu'une : le
 flux continu d'une VM affamait l'autre. Réglé par

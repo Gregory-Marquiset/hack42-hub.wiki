@@ -14,13 +14,14 @@ ou sur nos serveurs.
 | | Adresse | Version |
 |---|---|---|
 | **vitrine** | https://hack42-le-hub.duckdns.org | présentation du projet, lien vers la démo |
-| **hackathon** | https://hub.hack42-le-hub.duckdns.org | la version présentée au jury (branche `hackathon`), avec ses données de démo |
+| **hackathon** | https://hub.hack42-le-hub.duckdns.org | la version présentée au jury (branche `hackathon`), sur la VM `hack-lehub` : un espace, dix salons, vingt bots |
 | **staging** | https://gmarquis-hub-staging.duckdns.org | `main`, vide |
 | **prod** | https://gmarquis-hub-prod.duckdns.org | le dernier tag `v*`, vide |
 
 Autour des Hub, sur nos serveurs : la Suite (Keycloak commun, Docs, Meet et
 LiveKit, sur https://gmarquis-hub-suite.duckdns.org), et le GPU qui calcule les
-sous-titres des réunions. Les bots de simulation du hackathon sont arrêtés.
+sous-titres des réunions. Les bots de simulation n'écrivent plus que sur la
+vitrine, un message toutes les cinq minutes.
 
 **Dans la version du hackathon** :
 
